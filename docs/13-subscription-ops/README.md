@@ -13,6 +13,7 @@ Trạng thái ghi nhận ngày **12/11/2026**. Màn hình CMS chụp trên stagi
 | 5 | [Đối soát doanh thu với Apple / Google](5-doi-soat.md) | Kế toán (phần A), dev/data (phần B) |
 | 6 | [Checklist go-live production](6-go-live-checklist.md) | Tech lead, dev backend/mobile |
 | 7 | [Dọn dẹp sản phẩm test trên store](7-don-dep-san-pham-test.md) | Admin vận hành, dev |
+| 8 | [Bản nháp bổ sung Điều khoản / Chính sách cho gói thành viên](8-dieu-khoan-chinh-sach-goi-thanh-vien.md) | Pháp chế, PO |
 
 Mục 4 (ERP, Agent đăng sản phẩm) không nằm trong bộ này.
 
@@ -30,6 +31,16 @@ Mục 4 (ERP, Agent đăng sản phẩm) không nằm trong bộ này.
 > 2. **Level trên Apple:** mọi gói CMS tạo đều ở **level 1** trên Apple, trong khi đúng ra gói dài hơn phải ở level cao hơn. Phải sắp xếp lại tay.
 > 3. **"Ngừng bán" / "Xoá" / tắt thị trường** trên CMS **không gỡ gói khỏi store**. Khách store vẫn tự gia hạn.
 > 4. **Thị trường lạ thành USA:** thị trường không nằm trong danh sách vn, us, en, br, id, in, mx, my, ph, th được đẩy lên Apple thành **USA**.
+> 5. **Apple chặn nộp duyệt vì thiếu giá (27/11/2026):** CMS chỉ tạo giá cho thị trường đang bán (VN), nên "Add for Review"
+>    báo *"You must add a subscription price"*. Cách làm tay: gói → View all Subscription Pricing → Starting Price →
+>    Edit Price → *Recalculate*, quốc gia gốc **Vietnam**, giữ nguyên giá → Next → Confirm. Apple tự quy đổi đủ 175 nước;
+>    Availability vẫn chỉ VN nên không bán thêm nước nào.
+> 6. **Level trên CMS ngược quy ước Apple:** trường "Level (Apple App Store)" trên CMS đặt gói 1 tháng = 1, 3 tháng = 2.
+>    Trên Apple level 1 là gói **cao nhất**, nên phải kéo tay lại (gói dài hơn ở level nhỏ hơn). Đừng bấm "Thử lại" đồng bộ
+>    Apple sau khi đã sửa tay, có thể bị ghi đè.
+> 7. **Nộp lần đầu:** ngoài phiên bản app và từng gói, phải bấm "Add for Review" ở cả **nhóm subscription**
+>    (WeUp Membership), nếu không bản nộp báo *"must be submitted with its subscription group"*.
+>    Review screenshot không được có kênh alpha; ảnh chụp iPhone 1206×2622 bị từ chối, dùng JPEG 1290×2796.
 
 ## Quyền & đường dẫn
 
