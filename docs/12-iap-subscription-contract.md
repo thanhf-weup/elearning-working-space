@@ -225,6 +225,10 @@ published. Voided events always use `voided.orderId` as `periodTransactionId`.
 `googlePlayBasePlanId: string|null`, `durationMonths: number`, `currency: string` (market currency),
 `userContext.buttonAction: 'SELECT' | 'CURRENT' | 'UPGRADE' | 'DOWNGRADE'` (DOWNGRADE new; for store members compare
 `durationMonths`).
+`userContext.pendingChange: boolean` + `userContext.pendingChangeEffectiveAt: ISO | null` (2026-12-01, EP-2973): `true`
+on the plan the member has already scheduled a change to (`user_memberships.pending_plan_id`, e.g. a deferred 3M → 1M
+downgrade); the date is the current plan's `expires_at`. Clients disable the change button and show "scheduled from
+<date>" — Google Play rejects a second change while one is pending. `buttonAction` is unchanged.
 
 ### 4.3 `GET subscription/status` → `membership` (additive)
 
