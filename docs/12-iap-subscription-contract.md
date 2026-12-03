@@ -94,7 +94,7 @@ Sandbox fallback already exists for verify; add it for notification JWS too.
 
 `productKind`: `"one_time"` (default, current behaviour unchanged) | `"subscription"`.
 For `subscription`: call `purchases.subscriptionsv2.get`; **do not acknowledge; do not use the verification cache**
-(state changes over time; still save a verification row per period id). Line item used below = the **owned** item
+(state changes over time; save a verification row per paid period id, not for a deferred schedule). Line item used below = the **owned** item
 (the one with `latestSuccessfulOrderId`, preferring the requested SKU among those), not a deferred-replacement target;
 falls back to the SKU match, then `lineItems[0]`. Response = same base fields
 (`externalProductId` = `lineItem.productId`, `originalTransactionId` = **`purchaseToken`**,
@@ -120,6 +120,8 @@ falls back to the SKU match, then `lineItems[0]`. Response = same base fields
   "expiresAt": "ISO",                    // lineItem.expiryTime
   "autoRenew": true,                     // autoRenewingPlan.autoRenewEnabled
   "autoRenewProductId": "weup.membership.1m" | null, // autoRenewEnabled ? (deferredItemReplacement?.productId ?? productId) : null
+  "deferredReplacementProductId": "weup.membership.1m" | null, // explicit marker from the owned item; absent for legacy/Apple
+  "acknowledgeProductId": "weup.membership.1m" | null, // prefer deferred target, otherwise owned SKU; optional
   "state": "ACTIVE" | "IN_GRACE" | "ON_HOLD" | "EXPIRED" | "REVOKED" | "PENDING",
   "gracePeriodExpiresAt": null,
   "acknowledged": false | true
@@ -131,7 +133,9 @@ State map: `SUBSCRIPTION_STATE_ACTIVE`/`CANCELED`→`ACTIVE` (CANCELED = autoRen
 Apple: status 1→ACTIVE, 2→EXPIRED, 3→ON_HOLD (billing retry), 4→IN_GRACE, 5→REVOKED.
 
 ### 2.3 NEW `POST payments/iap/google/subscriptions/acknowledge` `{ purchaseToken, googleProductId }` → `{ acknowledged: true }`
-`purchases.subscriptions.acknowledge`; "already acknowledged" = success (idempotent).
+`purchases.subscriptions.acknowledge`; "already acknowledged" = success (idempotent). If Google returns 400,
+payment reads the same token via `subscriptionsv2.get` and tries other Google-reported SKUs. Transient lookup and
+acknowledgement errors remain retryable.
 
 ### 2.4 NEW `POST payments/iap/google/subscriptions/revoke` `{ purchaseToken }` → `{ revoked: true }`
 `purchases.subscriptionsv2.revoke` with `revocationContext: { fullRefund: {} }`. "Already revoked" (HTTP 410 /
@@ -197,8 +201,8 @@ Idempotency (**insert-first**): `iap_notification_logs.notification_id` (nullabl
 (`WHERE left(notification_type, 4) <> 'SUB_'`), so repeated SUB_RENEWED rows for the same Google token are allowed.
 Handlers claim the row right after validation (`INSERT … ON CONFLICT DO NOTHING RETURNING`) — not claimed = duplicate,
 200 without publishing. If the store re-read or the publish fails after claiming, the claim is deleted and the webhook
-returns non-2xx so Apple / Pub/Sub redeliver. A SUB_* without a notification id is not deduped; core stays idempotent on
-`subscription.periodTransactionId`.
+returns non-2xx so Apple / Pub/Sub redeliver. A SUB_* without a notification id is not deduped. Core deduplicates
+paid grants on `subscription.periodTransactionId` and deferred schedules on the replacement token.
 
 Failure handling: Apple nested JWS (transaction/renewal) that fails to decode → 400; no subscription state can be built
 → 503 (both redelivered). Google Play 5xx/429/network → 503 (redelivered); Play 404/410 on a `voidedPurchaseNotification`
@@ -218,6 +222,14 @@ published. Voided events always use `voided.orderId` as `periodTransactionId`.
   - Response unchanged: `{ orderId, alreadyProcessed }`. Errors `iap.*`: existing + `iap.subscription_cross_channel` (409;
     active Payoo/admin plan, or another store chain still auto-renewing),
     `iap.transaction_revoked` (409), `iap.subscription_not_mapped` (400).
+
+A verified Google deferred replacement updates only the scheduled plan and current token of the existing
+membership. It keeps the currently owned SKU and its access through the current term. Core writes an
+orderless `iap_transactions` marker with status `plan_change` and a token-derived key, separate from Google
+period IDs. The placement of a schedule does not create an Order. Acknowledge happens after commit and can be
+retried by the reconciler. Verify returns `{orderId, alreadyProcessed: true}` using a paid Order from the same
+membership; this is **not** the Order ID of a new charge. When the target SKU takes effect, its paid period
+creates the Order and clears the schedule, even if it uses the same token.
 
 ### 4.2 `GET subscription/plans` (each plan, additive)
 
