@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phòng ban · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .mgrs { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+  .mgr { display: inline-flex; align-items: center; gap: 8px; color: var(--c-ink); }
+  .mgr .avatar { width: 28px; height: 28px; font-size: 11px; }
+  .dep-name { color: var(--c-ink); font-weight: 600; }
+  .actions { display: flex; gap: 4px; justify-content: flex-end; flex-wrap: wrap; }
+  .actions .btn-link { height: 36px; }
+  .btn-link[aria-disabled='true'] { color: var(--c-body); cursor: not-allowed; text-decoration: none; }
+  .pick-list { display: grid; gap: 0; border: 1px solid var(--c-border-soft); border-radius: var(--r-item); max-height: 280px; overflow-y: auto; padding: 0 12px; }
+  .pick-list .check + .check { border-top: 1px solid var(--c-border-soft); }
+  .cards { display: none; }
+  @media (max-width: 1023px) {
+    .dep-table th:nth-child(5), .dep-table td:nth-child(5) { display: none; }
+  }
+  @media (max-width: 767px) {
+    .table-wrap { display: none; }
+    .cards { display: block; list-style: none; margin: 0; padding: 0; }
+    .card { padding: 14px 16px; display: grid; gap: 6px; }
+    .card + .card { border-top: 1px solid var(--c-border-soft); }
+    .card .actions { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, n = D.n;
+  var shell = B.mount({ page: 'departments', defaultRole: 'hr' });
+  var root = shell.root;
+  var ro = P.access === 'read_only';
+  var noDeptN = D.big ? 3 : 0;
+
+  var rows = D.depts.map(function (d) {
+    var st = D.deptStats(d.id);
+    return { id: d.id, name: d.name, size: d.size, managers: D.managers[d.id] || [], late: st.late, completion: st.completion };
+  });
+  var noMgr = rows.filter(function (r) { return !r.managers.length; });
+
+  function head() {
+    return '<div class="page-head"><div><h1 class="page-title">Phòng ban</h1><p class="page-sub">' + rows.length + ' phòng ban' + (noDeptN ? ' · ' + noDeptN + ' người chưa thuộc phòng ban nào' : '') + '</p></div>' +
+      (ro ? '' : '<button class="btn btn-primary" type="button" data-open-drawer="dr-dep" data-mode="new">' + ic('plus', 'icon-sm') + 'Thêm phòng ban</button>') + '</div>';
+  }
+  function notice() {
+    if (!noMgr.length && !noDeptN) return '';
+    var parts = noMgr.map(function (r) { return '<strong>' + r.name + '</strong> chưa có Manager (' + r.size + ' người)'; });
+    if (noDeptN) parts.push('<strong>' + noDeptN + ' người</strong> chưa thuộc phòng ban nào');
+    return '<div class="banner banner-warn" role="status">' + ic('alert') + '<p>' + parts.join('; ') + '. Bài nộp của những người này vào mục "Chưa có người chấm" để HR chấm thay. ' +
+      B.link('grading', 'Xem bài chưa có người chấm', '', { filter: 'unassigned' }) + '</p></div>';
+  }
+  function mgrCell(r) {
+    if (!r.managers.length) return '<span class="tag tag-soon">Chưa có Manager</span>';
+    return '<span class="mgrs">' + r.managers.map(function (m) { return '<span class="mgr"><span class="avatar">' + D.initials(m) + '</span>' + m + '</span>'; }).join('') + '</span>';
+  }
+  function actions(r) {
+    if (ro) return '';
+    return '<span class="actions"><button class="btn btn-link" type="button" data-open-drawer="dr-dep" data-dep="' + r.id + '">' + (r.managers.length ? 'Sửa' : 'Phân công Manager') + '</button>' +
+      '<button class="btn btn-link" type="button" aria-disabled="true" data-toast="Không xoá được: phòng ' + r.name + ' còn ' + r.size + ' người và dữ liệu học. Chuyển hết người sang phòng khác trước.">Xoá</button></span>';
+  }
+  function table() {
+    var tr = rows.map(function (r) {
+      return '<tr><td><span class="dep-name">' + r.name + '</span></td><td>' + mgrCell(r) + '</td><td class="r num">' + n(r.size) + '</td>' +
+        '<td class="r num"' + (r.late ? ' style="color:var(--c-error-deep)"' : '') + '>' + n(r.late) + '</td><td class="r num">' + r.completion + '%</td><td class="r">' + actions(r) + '</td></tr>';
+    }).join('');
+    var cards = rows.map(function (r) {
+      return '<li class="card"><span class="dep-name">' + r.name + '</span>' + mgrCell(r) + '<span class="meta num">' + r.size + ' người · ' + r.late + ' nhiệm vụ quá hạn · hoàn thành ' + r.completion + '%</span>' + actions(r) + '</li>';
+    }).join('');
+    return '<section class="panel"><div class="table-wrap"><table class="table dep-table"><thead><tr><th>Phòng ban</th><th>Manager (chấm bài, xem nhóm)</th><th class="r">Thành viên</th><th class="r">Quá hạn</th><th class="r">Hoàn thành</th><th></th></tr></thead><tbody>' + tr + '</tbody></table></div><ul class="cards">' + cards + '</ul></section>' +
+      '<p class="help" style="margin-top:12px">Đổi Manager có hiệu lực ngay. Người chuyển phòng ban vẫn giữ các nhiệm vụ đã được giao.</p>';
+  }
+  function drawer() {
+    return '<div class="drawer" id="dr-dep" role="dialog" aria-modal="true" aria-labelledby="dr-dep-t"><div class="drawer-bg" data-close-drawer></div><div class="drawer-panel">' +
+      '<div class="drawer-head"><h2 id="dr-dep-t">Phòng ban</h2><button class="icon-btn" type="button" aria-label="Đóng" data-close-drawer>' + ic('x') + '</button></div>' +
+      '<div class="drawer-body"><div class="form-row"><label class="lbl" for="d-name">Tên phòng ban</label><input class="field" id="d-name"></div>' +
+      '<div class="form-row"><span class="lbl">Manager</span><p class="help" style="margin:0 0 8px">Manager chấm bài và xem tiến độ của người trong phòng. Có thể chọn nhiều người.</p>' +
+      '<label class="search-box" style="margin-bottom:8px"><span class="sr-only">Tìm người</span>' + ic('search', 'icon-sm') + '<input class="field" type="search" placeholder="Tìm theo tên"></label><div class="pick-list" data-picks></div></div>' +
+      '</div><div class="drawer-foot"><button class="btn" type="button" data-close-drawer>Huỷ</button><button class="btn btn-primary" type="button" data-close-drawer data-toast="Đã lưu phòng ban. Manager mới có quyền ngay.">Lưu</button></div></div></div>';
+  }
+
+  function render() {
+    if (P.state === 'loading') return head() + '<div class="panel" style="padding:20px;display:grid;gap:12px" aria-busy="true">' + [1, 2, 3, 4].map(function () { return '<div class="skel" style="height:40px"></div>'; }).join('') + '</div>';
+    if (P.state === 'error') return head() + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được danh sách phòng ban.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    if (P.state === 'empty') return head() + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Chưa có phòng ban nào. Tạo phòng ban trước khi import để gắn nhân viên đúng phòng và giao học theo phòng.</p>' +
+      (ro ? '' : '<button class="btn btn-primary" type="button" data-open-drawer="dr-dep">' + ic('plus', 'icon-sm') + 'Thêm phòng ban</button>') + '</section>';
+    return head() + notice() + table();
+  }
+  root.innerHTML = render();
+  document.body.insertAdjacentHTML('beforeend', drawer());
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-toast]');
+    if (t) { e.preventDefault(); B.toast(t.getAttribute('data-toast')); }
+    var o = e.target.closest('[data-open-drawer="dr-dep"]');
+    if (o) {
+      var r = rows.filter(function (x) { return x.id === o.getAttribute('data-dep'); })[0];
+      document.getElementById('dr-dep-t').textContent = r ? 'Sửa phòng ' + r.name : 'Thêm phòng ban';
+      document.getElementById('d-name').value = r ? r.name : '';
+      var people = r ? D.people.filter(function (p) { return p.dept === r.id && p.status === 'active'; }).slice(0, 8).map(function (p) { return p.name; }) : D.people.slice(0, 8).map(function (p) { return p.name; });
+      if (r) people = r.managers.concat(people);
+      document.querySelector('[data-picks]').innerHTML = people.map(function (name) {
+        return '<label class="check"><input type="checkbox"' + (r && r.managers.indexOf(name) >= 0 ? ' checked' : '') + '><span>' + name + '</span></label>';
+      }).join('');
+    }
+  });
+})();
+</script>
+</body>
+</html>

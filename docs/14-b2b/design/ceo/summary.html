@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng hợp · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .field { height: 40px; border: 1px solid var(--c-border-input); border-radius: var(--r-input); background: #fff; padding: 0 12px; font: inherit; font-size: var(--fs-body-lg); color: var(--c-ink); }
+  .field:focus-visible { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 2px rgba(6, 0, 140, 0.12); }
+
+  /* Ba chỉ số chính, mỗi chỉ số kèm lịch sử 6 tháng. */
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi { padding: 20px 24px 22px; display: grid; gap: 4px; align-content: start; }
+  .kpi + .kpi { border-left: 1px solid var(--c-border-soft); }
+  .kpi h3 { font-size: var(--fs-body); font-weight: 500; color: var(--c-body); }
+  .kpi-v { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .kpi-v b { font-size: 28px; line-height: 36px; font-weight: 700; color: var(--c-ink); }
+  .delta { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-label); font-weight: 600; }
+  .delta.up { color: var(--c-success-deep); }
+  .delta.down { color: var(--c-error-deep); }
+  .kpi-def { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-body); }
+  .hist { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; align-items: end; height: 76px; margin-top: 12px; }
+  .h { display: grid; gap: 4px; justify-items: center; align-content: end; height: 100%; }
+  .h i { display: block; width: 100%; max-width: 26px; border-radius: 4px 4px 1px 1px; background: #c2c1e6; }
+  .h.is-now i { background: repeating-linear-gradient(-45deg, var(--c-primary) 0 3px, var(--c-primary-500) 3px 6px); }
+  .h span { font-size: 10px; line-height: 12px; color: var(--c-body); }
+  .h b { font-size: 10px; line-height: 12px; color: var(--c-ink); font-weight: 500; }
+  .h.is-now span { color: var(--c-primary); font-weight: 600; }
+
+  .drill { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-lg); align-items: start; margin-top: var(--s-lg); }
+  .dept-table td, .dept-table th { white-space: nowrap; }
+  .dept-table td:first-child { white-space: normal; }
+  .dept-name { color: var(--c-ink); font-weight: 600; text-decoration: none; }
+  .pct { display: grid; grid-template-columns: 88px 40px; gap: 8px; align-items: center; }
+  .sort-h { display: inline-flex; align-items: center; gap: 4px; }
+  .note { margin-top: 12px; font-size: var(--fs-label); color: var(--c-body); }
+  @media (min-width: 1536px) {
+    .drill { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+  }
+  @media (max-width: 1023px) {
+    .kpis { grid-template-columns: minmax(0, 1fr); }
+    .kpi + .kpi { border-left: 0; border-top: 1px solid var(--c-border-soft); }
+  }
+  @media (max-width: 767px) {
+    .kpi { padding: 16px; }
+    .dept-table th:nth-child(2), .dept-table td:nth-child(2), .dept-table th:nth-child(4), .dept-table td:nth-child(4), .dept-table th:nth-child(6), .dept-table td:nth-child(6) { display: none; }
+    .dept-table td, .dept-table th { white-space: normal; }
+    .pct { grid-template-columns: 56px 36px; }
+    .ppl-table th:nth-child(4), .ppl-table td:nth-child(4), .ppl-table th:nth-child(5), .ppl-table td:nth-child(5) { display: none; }
+    .ppl-table .avatar { display: none; }
+    .controls { width: 100%; }
+    .controls .field { flex: 1 1 160px; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO;
+  var shell = B.mount({ page: 'summary', defaultRole: 'ceo' });
+  var root = shell.root, org = shell.org;
+  var n = D.n;
+
+  var all = D.deptStats();
+  var depts = D.depts.map(function (d) { return Object.assign({ id: d.id, name: d.name }, D.deptStats(d.id)); });
+  depts.sort(function (a, b) { return a.completion - b.completion; });
+  var sel = B.qs.get('dept') || depts[0].id;
+  var selDept = depts.filter(function (d) { return d.id === sel; })[0] || depts[0];
+  var pageNo = +(B.qs.get('p') || 1), PER = 15;
+
+  /* Lịch sử 6 tháng (minh hoạ). Tháng 12 chưa hết: vẽ sọc. */
+  var MONTHS = ['T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+  function clip(v) { return Math.max(0, Math.min(100, v)); }
+  var H_COMP = [-16, -11, -7, -4, -2, 0].map(function (d) { return clip(all.completion + d); });
+  var H_ONTIME = [-6, -3, -1, -2, 1, 0].map(function (d) { return clip(all.ontime + d); });
+  var hoursNow = Math.round(all.minutes / 60);
+  var H_HOURS = (D.big ? [1840, 2210, 2480, 2760, 3020] : [98, 121, 133, 150, 162]).concat([hoursNow]);
+  var PREV = { comp: all.completion - 3, ontime: all.ontime + 1, hours: Math.round(hoursNow * 0.92) };
+
+  function head() {
+    return '<div class="page-head"><div><h1 class="page-title">Tổng hợp</h1><p class="page-sub">' + org.name + ' · ' + n(org.people) + ' thành viên · Tháng 12/2026, tính đến 04/12</p></div>' +
+      '<div class="controls"><div class="seg" role="group" aria-label="Loại kỳ"><button type="button" aria-pressed="true">Tháng</button><button type="button" aria-pressed="false" data-soon>Quý</button><button type="button" aria-pressed="false" data-soon>Tuỳ chọn</button></div>' +
+      '<select class="field" aria-label="Chọn tháng"><option>Tháng 12/2026</option><option>Tháng 11/2026</option><option>Tháng 10/2026</option></select>' +
+      '<select class="field" aria-label="Lọc gói"><option>Tất cả gói</option>' + (D.big ? '<option>Gói Khối Văn phòng</option><option>Gói Khối Bán hàng</option><option>Gói Quản lý</option>' : '<option>Gói Tiêu chuẩn</option>') + '</select>' +
+      B.link('reports', ic('download', 'icon-sm') + 'Xuất báo cáo', 'btn btn-outline') + '</div></div>';
+  }
+
+  function hist(vals, fmt) {
+    var max = Math.max.apply(null, vals) || 1;
+    return '<div class="hist" role="img" aria-label="6 tháng gần nhất: ' + vals.map(function (v, i) { return MONTHS[i] + ' ' + fmt(v); }).join(', ') + '">' +
+      vals.map(function (v, i) { return '<div class="h' + (i === 5 ? ' is-now' : '') + '"><b class="num">' + fmt(v) + '</b><i style="height:' + Math.max(3, Math.round(v / max * 48)) + 'px"></i><span>' + MONTHS[i] + '</span></div>'; }).join('') + '</div>';
+  }
+  function delta(d, unit, goodUp) {
+    if (!d) return '<span class="delta">không đổi</span>';
+    var up = d > 0, good = goodUp ? up : !up;
+    return '<span class="delta ' + (good ? 'up' : 'down') + '">' + ic(up ? 'trendUp' : 'trendDown', 'icon-sm') + (up ? '+' : '−') + Math.abs(d) + unit + '</span>';
+  }
+  function kpis() {
+    return '<section class="panel kpis" aria-label="Chỉ số tháng 12">' +
+      '<div class="kpi"><h3>Tỉ lệ hoàn thành</h3><div class="kpi-v num"><b>' + all.completion + '%</b>' + delta(all.completion - PREV.comp, ' điểm', true) + '</div>' +
+        '<p class="kpi-def">Nhiệm vụ đạt / nhiệm vụ hợp lệ. So với cùng kỳ tháng 11 (01–04/11).</p>' + hist(H_COMP, function (v) { return v + '%'; }) + '</div>' +
+      '<div class="kpi"><h3>Đúng hạn</h3><div class="kpi-v num"><b>' + all.ontime + '%</b>' + delta(all.ontime - PREV.ontime, ' điểm', true) + '</div>' +
+        '<p class="kpi-def">' + n(all.late) + ' nhiệm vụ đang quá hạn trên ' + n(all.assigned) + ' nhiệm vụ.</p>' + hist(H_ONTIME, function (v) { return v + '%'; }) + '</div>' +
+      '<div class="kpi"><h3>Giờ học thực tế</h3><div class="kpi-v num"><b>' + n(hoursNow) + ' giờ</b>' + delta(hoursNow - PREV.hours, ' giờ', true) + '</div>' +
+        '<p class="kpi-def">Trung bình ' + D.fmtMin(all.perHead) + ' mỗi người có học (' + n(all.active) + ' người).</p>' + hist(H_HOURS, function (v) { return n(v); }) + '</div>' +
+      '</section>';
+  }
+
+  function pctCell(v, cls) {
+    return '<div class="pct"><span class="mini-bar" aria-hidden="true"><span class="' + cls + '" style="width:' + v + '%"></span></span><span class="num">' + v + '%</span></div>';
+  }
+  function deptTable() {
+    var rows = depts.map(function (d) {
+      var on = d.id === selDept.id;
+      return '<tr class="is-link" aria-selected="' + on + '" data-href="' + B.href('summary', { dept: d.id }) + '"><td>' + B.link('summary', d.name, 'dept-name', { dept: d.id }) + '</td>' +
+        '<td class="r num">' + n(d.people) + '</td><td>' + pctCell(d.completion, 'c-done') + '</td><td class="r num">' + d.ontime + '%</td>' +
+        '<td class="r num"' + (d.late ? ' style="color:var(--c-error-deep)"' : '') + '>' + n(d.late) + '</td><td class="r num">' + D.fmtMin(d.perHead) + '</td></tr>';
+    }).join('');
+    return '<section class="panel"><div class="panel-head"><h2 class="panel-title">Theo phòng ban</h2><span class="meta">Hoàn thành thấp nhất trước</span></div>' +
+      '<div class="panel-body table-wrap" style="padding-top:8px"><table class="table dept-table"><thead><tr><th>Phòng ban</th><th class="r">Người</th><th><span class="sort-h">Hoàn thành' + ic('chevronDown', 'icon-sm') + '</span></th><th class="r">Đúng hạn</th><th class="r">Quá hạn</th><th class="r">Giờ học / người</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p class="note">Người thuộc nhiều phòng ban chỉ đếm một lần ở tổng doanh nghiệp; số theo phòng ban tính theo phòng ban lúc được giao.</p></div></section>';
+  }
+
+  function peoplePanel() {
+    var list = D.people.filter(function (p) { return p.dept === selDept.id; });
+    list.sort(function (a, b) { return (b.late - a.late) || (a.done / a.assigned - b.done / b.assigned); });
+    var pages = Math.ceil(list.length / PER);
+    var slice = list.slice((pageNo - 1) * PER, pageNo * PER);
+    var head = '<nav class="crumbs" aria-label="Đường dẫn" style="padding:16px 20px 0;margin:0">' + B.link('summary', 'Tất cả phòng ban') + ic('chevronRight', 'icon-sm') + '<span aria-current="page">' + selDept.name + '</span></nav>' +
+      '<div class="panel-head" style="padding-top:4px"><h2 class="panel-title">' + n(list.length) + ' người · hoàn thành ' + selDept.completion + '%</h2><span class="meta">Chỉ đọc</span></div>';
+    if (P.state === 'error') {
+      return '<section class="panel">' + head + '<div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được danh sách người của phòng này.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    }
+    var rows = slice.map(function (p) {
+      return '<tr><td><div class="person-cell"><span class="avatar">' + D.initials(p.name) + '</span>' + B.link('person', p.name, 'row-a', { id: p.id, from: 'summary' }) + '</div></td>' +
+        '<td class="num">' + p.done + '/' + p.assigned + '</td><td class="r num"' + (p.late ? ' style="color:var(--c-error-deep);font-weight:600"' : '') + '>' + p.late + '</td>' +
+        '<td class="r num">' + (p.minutes ? D.fmtMin(p.minutes) : '0') + '</td><td class="r">' + B.link('person', 'Xem', 'btn btn-link', { id: p.id, from: 'summary' }) + '</td></tr>';
+    }).join('');
+    var pager = pages > 1 ? '<div class="pager"><span class="meta num">' + ((pageNo - 1) * PER + 1) + '–' + Math.min(pageNo * PER, list.length) + ' / ' + list.length + '</span><div class="btns">' +
+      Array.apply(null, { length: pages }).map(function (_, i) { return B.link('summary', String(i + 1), 'btn', { dept: selDept.id, p: i + 1 }).replace('<a ', '<a aria-current="' + (i + 1 === pageNo) + '" '); }).join('') + '</div></div>' : '';
+    return '<section class="panel" id="people">' + head + '<div class="panel-body table-wrap" style="padding-top:8px"><table class="table ppl-table"><thead><tr><th>Thành viên</th><th>Nhiệm vụ</th><th class="r">Quá hạn</th><th class="r">Giờ học</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' + pager + '</section>';
+  }
+
+  function render() {
+    if (P.state === 'loading') {
+      return head() + '<div class="panel" style="padding:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px" aria-busy="true">' + [1, 2, 3].map(function () { return '<div style="display:grid;gap:10px"><div class="skel" style="height:14px;width:50%"></div><div class="skel" style="height:32px;width:40%"></div><div class="skel" style="height:70px"></div></div>'; }).join('') + '</div>';
+    }
+    if (P.state === 'empty') {
+      return head() + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Chưa có hoạt động học trong tháng 12/2026. Chọn tháng khác để xem số liệu.</p></section>';
+    }
+    return head() + kpis() + '<div class="drill">' + deptTable() + peoplePanel() + '</div>';
+  }
+  root.innerHTML = render();
+  root.addEventListener('click', function (e) {
+    if (e.target.closest('[data-soon]')) { B.toast('Kỳ theo quý và tuỳ chọn: cùng bố cục, đổi nhãn tháng thành quý / khoảng ngày.'); return; }
+    var tr = e.target.closest('tr.is-link');
+    if (tr && !e.target.closest('a')) location.href = tr.getAttribute('data-href');
+  });
+  if (B.qs.get('dept') && window.innerWidth < 1536) { var el = document.getElementById('people'); if (el) el.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .qz-top { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .qz-top h1 { font-size: var(--fs-title); line-height: var(--lh-title); color: var(--c-ink); }
+  .timer { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--r-pill); background: #fff; border: 1px solid var(--c-border); color: var(--c-ink); font-weight: 600; font-size: var(--fs-body-lg); }
+  .timer.low { border-color: #ffccc7; background: var(--c-error-tint); color: var(--c-error-deep); }
+  .saved { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-label); color: var(--c-body); }
+  .saved .icon { color: var(--c-success-deep); }
+  .qz-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--s-lg); align-items: start; }
+  .q { padding: 24px; display: grid; gap: 18px; }
+  .q-n { font-size: var(--fs-label); font-weight: 600; color: var(--c-primary); }
+  .q-t { font-size: var(--fs-title-sm); line-height: 26px; color: var(--c-ink); font-weight: 600; max-width: 65ch; }
+  .ans { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; }
+  .ans label { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: center; padding: 14px 16px; border: 1px solid var(--c-border); border-radius: var(--r-item); cursor: pointer; color: var(--c-ink); font-size: var(--fs-body-lg); line-height: 24px; min-height: 56px; }
+  .ans label:hover { border-color: var(--c-primary-200); }
+  .ans input { position: absolute; opacity: 0; }
+  .ans .k { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--c-border-input); font-weight: 600; font-size: var(--fs-body); color: var(--c-body); }
+  .ans input:checked + label { border-color: var(--c-primary); background: var(--c-primary-tint); box-shadow: inset 0 0 0 1px var(--c-primary); }
+  .ans input:checked + label .k { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+  .ans input:focus-visible + label { outline: 2px solid var(--c-primary-200); outline-offset: 2px; }
+  .q-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-top: 6px; border-top: 1px solid var(--c-border-soft); }
+  .nav-p { padding: 20px; display: grid; gap: 14px; position: sticky; top: calc(var(--header-h) + 16px); }
+  .grid-n { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .grid-n button { height: 40px; border-radius: 8px; border: 1px solid var(--c-border); background: #fff; color: var(--c-ink); font: inherit; font-weight: 600; cursor: pointer; position: relative; }
+  .grid-n button.ans-d { background: var(--c-primary-tint); border-color: var(--c-primary-200); color: var(--c-primary); }
+  .grid-n button[aria-current='true'] { border: 2px solid var(--c-primary); }
+  .grid-n button.flag::after { content: ''; position: absolute; top: 4px; right: 4px; width: 7px; height: 7px; border-radius: 50%; background: var(--c-warning); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: var(--fs-label); color: var(--c-body); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; border: 1px solid var(--c-border); }
+  .rules { padding: 28px; display: grid; gap: 18px; max-width: 720px; }
+  .rules h1 { font-size: var(--fs-headline); line-height: var(--lh-headline); color: var(--c-ink); }
+  .rule-l { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .rule-l li { display: flex; gap: 10px; align-items: flex-start; color: var(--c-ink); }
+  .rule-l .icon { color: var(--c-primary); margin-top: 2px; }
+  .res { padding: 28px; display: grid; gap: 18px; max-width: 720px; }
+  .score { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .score b { font-size: 48px; line-height: 56px; font-weight: 700; color: var(--c-ink); }
+  .modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(17, 17, 17, 0.45); display: none; place-items: center; padding: 16px; }
+  .modal-bg.open { display: grid; }
+  .modal { width: min(440px, 100%); background: #fff; border-radius: var(--r-card); box-shadow: var(--sh-overlay); padding: 24px; display: grid; gap: 12px; }
+  .modal h2 { font-size: var(--fs-title); color: var(--c-ink); }
+  .modal .acts { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+  @media (max-width: 1023px) { .qz-grid { grid-template-columns: minmax(0, 1fr); } .nav-p { position: static; } .grid-n { grid-template-columns: repeat(10, 1fr); } }
+  @media (max-width: 767px) {
+    .q, .rules, .res { padding: 20px 16px; }
+    .grid-n { grid-template-columns: repeat(5, 1fr); }
+    .q-nav .btn { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon;
+  B.mount({ page: 'quiz', defaultRole: 'learner', navActive: 'path' });
+  var root = document.querySelector('[data-page-root]');
+  var view = B.qs.get('view') || 'start';
+  var TOTAL = 20, cur = 2, left = 24 * 60 + 18;
+  var answers = { 0: 1, 1: 3, 3: 0, 4: 2, 5: 1, 6: 1, 7: 3, 8: 0, 9: 2, 10: 1, 11: 0, 12: 3, 13: 2, 14: 1, 15: 0, 16: 2, 17: 1 };
+  var flags = { 7: true };
+  var Q = [
+    ['Email nào sau đây có dấu hiệu lừa đảo rõ nhất?', ['Email từ đồng nghiệp gửi lịch họp tuần sau, địa chỉ đúng tên miền công ty', 'Email "Phòng Kế toán" yêu cầu xác nhận mật khẩu qua đường link trong 2 giờ', 'Email bản tin nội bộ hàng tháng có nút huỷ đăng ký', 'Email từ khách hàng hỏi lại báo giá đã gửi']],
+    ['Khi nghi ngờ một email là lừa đảo, bạn nên làm gì trước tiên?', ['Trả lời email để hỏi lại người gửi', 'Chuyển tiếp cho cả phòng để mọi người cảnh giác', 'Báo cho bộ phận IT qua kênh nội bộ và không bấm link', 'Xoá email rồi bỏ qua']],
+    ['Mật khẩu nào dưới đây an toàn nhất cho tài khoản công việc?', ['Tên công ty kèm năm thành lập', 'Một cụm 4 từ ngẫu nhiên, có số và ký tự đặc biệt', 'Ngày sinh của bạn', 'Mật khẩu giống tài khoản mạng xã hội để dễ nhớ']]
+  ];
+  function mmss(s) { return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function q(i) { return Q[i % Q.length]; }
+
+  function start() {
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + B.link('path', 'An toàn thông tin 2026', '', { id: 'p2' }) + ic('chevronRight', 'icon-sm') + '<span aria-current="page">Quiz cuối khoá</span></nav>' +
+      '<section class="panel rules"><h1>Quiz cuối khoá: An toàn thông tin</h1><ul class="rule-l">' +
+      '<li>' + ic('quiz') + '<span>20 câu trắc nghiệm, mỗi câu một đáp án.</span></li>' +
+      '<li>' + ic('clock') + '<span>30 phút cho mỗi lần làm. Đồng hồ chạy theo hệ thống; đóng trang thì thời gian vẫn tính, hết giờ bài tự nộp.</span></li>' +
+      '<li>' + ic('checkCircle') + '<span>Đạt từ 80%. Bạn còn <b>3 lần làm</b>; điểm cao nhất được tính.</span></li>' +
+      '<li>' + ic('check') + '<span>Câu trả lời tự lưu sau mỗi lựa chọn.</span></li>' +
+      '<li>' + ic('calendar') + '<span>Hạn nhiệm vụ: 06/12/2026. Quá hạn vẫn làm được nhưng bị đánh dấu trễ.</span></li></ul>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap">' + B.link('quiz', 'Bắt đầu làm bài', 'btn btn-primary btn-lg', { view: 'doing' }) + B.link('path', 'Để sau', 'btn btn-link', { id: 'p2' }) + '</div></section>';
+  }
+  function doing() {
+    var item = q(cur), letters = ['A', 'B', 'C', 'D'];
+    var opts = item[1].map(function (o, k) {
+      return '<div><input type="radio" name="a" id="a' + k + '" value="' + k + '"' + (answers[cur] === k ? ' checked' : '') + '><label for="a' + k + '"><span class="k">' + letters[k] + '</span><span>' + o + '</span></label></div>';
+    }).join('');
+    var nums = Array.apply(null, { length: TOTAL }).map(function (_, i) {
+      return '<button type="button" data-go="' + i + '" class="' + (answers[i] !== undefined ? 'ans-d ' : '') + (flags[i] ? 'flag' : '') + '" aria-current="' + (i === cur) + '" aria-label="Câu ' + (i + 1) + (answers[i] !== undefined ? ', đã trả lời' : ', chưa trả lời') + (flags[i] ? ', đánh dấu xem lại' : '') + '">' + (i + 1) + '</button>';
+    }).join('');
+    var answered = Object.keys(answers).length;
+    return '<div class="qz-top"><h1>Quiz cuối khoá: An toàn thông tin</h1><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span class="saved" aria-live="polite">' + ic('check', 'icon-sm') + '<span data-saved>Đã lưu</span></span>' +
+      '<span class="timer' + (left < 300 ? ' low' : '') + ' num" role="timer" aria-label="Thời gian còn lại">' + ic('clock', 'icon-sm') + '<span data-left>' + mmss(left) + '</span></span></div></div>' +
+      '<div class="qz-grid"><section class="panel q" aria-labelledby="qt"><span class="q-n num">Câu ' + (cur + 1) + ' / ' + TOTAL + '</span><h2 class="q-t" id="qt">' + item[0] + '</h2>' +
+      '<fieldset class="ans"><legend class="sr-only">Chọn đáp án</legend>' + opts + '</fieldset>' +
+      '<div class="q-nav"><button class="btn" type="button" data-prev' + (cur ? '' : ' disabled') + '>' + ic('arrowLeft', 'icon-sm') + 'Câu trước</button>' +
+      '<button class="btn btn-link" type="button" data-flag>' + (flags[cur] ? 'Bỏ đánh dấu' : 'Đánh dấu xem lại') + '</button>' +
+      '<button class="btn btn-outline" type="button" data-next' + (cur < TOTAL - 1 ? '' : ' disabled') + '>Câu sau' + ic('arrowRight', 'icon-sm') + '</button></div></section>' +
+      '<aside class="panel nav-p" aria-label="Danh sách câu hỏi"><p style="color:var(--c-ink);font-weight:600" class="num">Đã trả lời ' + answered + '/' + TOTAL + '</p><div class="grid-n">' + nums + '</div>' +
+      '<p class="legend"><span><i style="background:var(--c-primary-tint);border-color:var(--c-primary-200)"></i>Đã trả lời</span><span><i></i>Chưa trả lời</span><span><i style="border-radius:50%;background:var(--c-warning);border-color:var(--c-warning)"></i>Xem lại</span></p>' +
+      '<button class="btn btn-primary btn-lg" type="button" data-submit>Nộp bài</button></aside></div>' +
+      '<div class="modal-bg" data-modal role="dialog" aria-modal="true" aria-labelledby="m-t"><div class="modal"><h2 id="m-t">Nộp bài?</h2><p data-m-body></p><div class="acts"><button class="btn" type="button" data-m-close>Làm tiếp</button>' + B.link('quiz', 'Nộp bài', 'btn btn-primary', { view: 'result' }) + '</div></div></div>';
+  }
+  function result(pass) {
+    var sc = pass ? 85 : 65;
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + B.link('path', 'An toàn thông tin 2026', '', { id: 'p2' }) + ic('chevronRight', 'icon-sm') + '<span aria-current="page">Kết quả quiz</span></nav>' +
+      '<section class="panel res" role="status"><h1 class="page-title">Kết quả lần 1</h1><div class="score"><b class="num">' + sc + '%</b><span class="tag tag-' + (pass ? 'ok' : 'late') + '" style="font-size:14px;padding:4px 12px">' + (pass ? 'Đạt' : 'Chưa đạt') + '</span></div>' +
+      '<div class="facts num"><div class="fact"><b>' + (pass ? 17 : 13) + '/20</b><span>Câu đúng</span></div><div class="fact"><b>80%</b><span>Điểm đạt</span></div><div class="fact"><b>18:24</b><span>Thời gian làm</span></div><div class="fact"><b>2 lần</b><span>Còn được làm</span></div></div>' +
+      '<p>' + (pass ? 'Điểm cao nhất của bạn là ' + sc + '%. Bạn có thể làm lại để nâng điểm; hệ thống giữ điểm cao nhất.' : 'Bạn cần thêm ' + (80 - sc) + '% để đạt. Xem lại bài "Nhận diện email lừa đảo" rồi làm lại; điểm cao nhất được tính.') + '</p>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap">' + (pass ? B.link('path', 'Về lộ trình', 'btn btn-primary btn-lg', { id: 'p2' }) + B.link('quiz', 'Làm lại (còn 2 lần)', 'btn btn-link')
+        : B.link('quiz', 'Làm lại (còn 2 lần)', 'btn btn-primary btn-lg') + B.link('player', 'Xem lại bài học', 'btn btn-outline')) + '</div></section>';
+  }
+  function paint() {
+    if (P.state === 'error') {
+      root.innerHTML = '<section class="panel res" role="alert"><h1 class="page-title">Đã hết thời gian làm bài</h1><p>Lần làm này hết giờ lúc 10:30. Bài đã được tự nộp với các câu trả lời đã lưu, nên bạn không bị mất câu nào đã chọn.</p>' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap">' + B.link('quiz', 'Xem kết quả', 'btn btn-primary', { view: 'result' }) + B.link('path', 'Về lộ trình', 'btn btn-link', { id: 'p2' }) + '</div></section>';
+      return;
+    }
+    root.innerHTML = view === 'doing' ? doing() : view === 'result' ? result(true) : view === 'fail' ? result(false) : start();
+  }
+  paint();
+  if (view === 'doing') setInterval(function () { left = Math.max(0, left - 1); var el = root.querySelector('[data-left]'); if (el) el.textContent = mmss(left); }, 1000);
+
+  root.addEventListener('change', function (e) {
+    if (e.target.name === 'a') {
+      answers[cur] = +e.target.value;
+      var s = root.querySelector('[data-saved]'); if (s) s.textContent = 'Đang lưu…';
+      setTimeout(function () { var s2 = root.querySelector('[data-saved]'); if (s2) s2.textContent = 'Đã lưu'; var b = root.querySelector('[data-go="' + cur + '"]'); if (b) b.classList.add('ans-d'); }, 400);
+    }
+  });
+  root.addEventListener('click', function (e) {
+    var g;
+    if ((g = e.target.closest('[data-go]'))) { cur = +g.getAttribute('data-go'); paint(); return; }
+    if (e.target.closest('[data-prev]')) { cur--; paint(); return; }
+    if (e.target.closest('[data-next]')) { cur++; paint(); return; }
+    if (e.target.closest('[data-flag]')) { flags[cur] = !flags[cur]; paint(); return; }
+    if (e.target.closest('[data-submit]')) {
+      var miss = TOTAL - Object.keys(answers).length;
+      root.querySelector('[data-m-body]').textContent = (miss ? 'Còn ' + miss + ' câu chưa trả lời; câu bỏ trống tính sai. ' : 'Bạn đã trả lời đủ ' + TOTAL + ' câu. ') + 'Sau lần này bạn còn 2 lần làm.';
+      root.querySelector('[data-modal]').classList.add('open'); root.querySelector('[data-m-close]').focus(); return;
+    }
+    if (e.target.closest('[data-m-close]') || e.target.matches('[data-modal]')) root.querySelector('[data-modal]').classList.remove('open');
+  });
+})();
+</script>
+</body>
+</html>

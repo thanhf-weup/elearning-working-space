@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hồ sơ thành viên · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .pgrid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 26vw, 420px); gap: var(--s-lg); align-items: start; }
+  .col { display: grid; gap: var(--s-lg); min-width: 0; }
+  .who { padding: 24px; display: grid; gap: 20px; }
+  .who-top { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .who-top .avatar { width: 56px; height: 56px; font-size: 18px; }
+  .who-top h1 { font-size: var(--fs-headline); line-height: var(--lh-headline); color: var(--c-ink); font-weight: 700; }
+  .who-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--c-body); margin-top: 2px; }
+  .ro-note { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: var(--r-item); background: var(--c-surface-subtle); color: var(--c-ink); font-size: var(--fs-body); }
+  .ro-note .icon { color: var(--c-body); }
+  .subs { list-style: none; margin: 0; padding: 0 0 8px; }
+  .sub { border-top: 1px solid var(--c-border-soft); }
+  .sub:first-child { border-top: 0; }
+  .sub summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 20px; align-items: center; }
+  .sub summary::-webkit-details-marker { display: none; }
+  .sub summary:hover { background: var(--c-surface-subtle); }
+  .sub summary b { color: var(--c-ink); font-weight: 600; display: block; }
+  .sub-body { padding: 0 20px 16px; display: grid; gap: 10px; max-width: 72ch; }
+  .sub-body .review { padding: 12px 14px; border-radius: var(--r-item); background: var(--c-surface-subtle); }
+  .wk-chart { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; align-items: end; height: 120px; margin-top: 12px; }
+  .wk { display: grid; gap: 4px; justify-items: center; align-content: end; height: 100%; }
+  .wk i { display: block; width: 100%; max-width: 22px; border-radius: 4px 4px 1px 1px; background: var(--c-primary-500); }
+  .wk.is-now i { background: repeating-linear-gradient(-45deg, var(--c-primary-200) 0 3px, var(--c-primary-tint) 3px 6px); box-shadow: inset 0 0 0 1px var(--c-primary-200); }
+  .wk span { font-size: 10px; line-height: 12px; color: var(--c-body); }
+  .wk b { font-size: 10px; line-height: 12px; color: var(--c-ink); font-weight: 500; }
+  @media (max-width: 1023px) { .pgrid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 767px) {
+    .who { padding: 20px 16px; }
+    .ob-table thead { display: none; }
+    .ob-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--c-border-soft); }
+    .ob-table tr:last-child { border-bottom: 0; }
+    .ob-table td { display: block; padding: 0; border: 0; }
+    .ob-table td:nth-child(1) { grid-column: 1; grid-row: 1; }
+    .ob-table td:nth-child(5) { grid-column: 2; grid-row: 1; }
+    .ob-table td:nth-child(2) { display: none; }
+    .ob-table td:nth-child(3), .ob-table td:nth-child(4) { grid-column: 1 / -1; font-size: var(--fs-label); color: var(--c-body); display: inline; }
+    .ob-table td:nth-child(3)::before { content: 'Hạn '; }
+    .ob-table td:nth-child(4) { grid-row: 3; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO;
+  var from = B.qs.get('from') || (P.role === 'ceo' ? 'summary' : 'team');
+  var shell = B.mount({ page: 'person', defaultRole: 'manager', navActive: from === 'members' ? 'members' : from });
+  var root = shell.root;
+  var p = D.person(B.qs.get('id') || D.mainId);
+  var first = p.name.split(' ').pop();
+  var readOnly = P.role === 'ceo' || P.access === 'read_only';
+  var isMain = p.id === D.mainId;
+
+  /* ---------------- Nhiệm vụ của người này (minh hoạ) ---------------- */
+  var TASKS = isMain ? [
+    ['An toàn thông tin cơ bản', 'An toàn thông tin 2026', '06/12', '5/8 bài', ['soon', 'Đang học']],
+    ['Quiz cuối khoá: An toàn thông tin', 'An toàn thông tin 2026', '06/12', 'Chưa làm', ['muted', 'Chưa bắt đầu']],
+    ['Kỹ năng giao tiếp với khách hàng', 'Chăm sóc khách hàng Q4', '18/12', '2/10 bài', ['soon', 'Đang học']],
+    ['Bài tập: Kịch bản xử lý khiếu nại', 'Chăm sóc khách hàng Q4', '20/12', 'Lần 1', ['soon', 'Cần làm lại']],
+    ['Bài tập: Quy trình tiếp nhận yêu cầu', 'Chăm sóc khách hàng Q4', '05/12', 'Lần 1', ['ok', 'Đạt']]
+  ] : (function () {
+    var out = [], names = ['Bài học bắt buộc', 'Quiz cuối khoá', 'Bài tập thực hành', 'Khoá kỹ năng', 'Bài đọc chính sách', 'Video hướng dẫn'];
+    for (var i = 0; i < p.assigned; i++) {
+      var prog = D.programs[i % D.programs.length];
+      var st = i < p.done ? ['ok', 'Hoàn thành'] : i < p.done + p.late ? ['late', 'Quá hạn'] : ['soon', 'Đang học'];
+      out.push([names[i % names.length] + ': ' + prog, prog, i < p.done + p.late ? '28/11' : '18/12', i < p.done ? 'Xong' : (i + 1) + '/6 bài', st]);
+    }
+    return out;
+  })();
+  var SUBS = isMain ? [
+    { t: 'Bài tập: Kịch bản xử lý khiếu nại', at: '02/12/2026 15:10', result: ['soon', 'Cần làm lại'], by: 'Trần Quốc Bảo', when: '03/12', comment: 'Phần mở đầu tốt. Bạn bổ sung bước xác nhận lại thông tin với khách trước khi đề xuất phương án, rồi nộp lại nhé.', answer: 'Khi tiếp nhận khiếu nại giao trễ, em lắng nghe, xin lỗi và đề xuất miễn phí vận chuyển đơn sau…', file: 'kich-ban-khieu-nai-minh-anh.pdf · 402 KB' },
+    { t: 'Bài tập: Quy trình tiếp nhận yêu cầu', at: '01/12/2026 09:30', result: ['ok', 'Đạt'], by: 'Lê Thu Hà', when: '02/12', comment: 'Rõ ràng, đúng quy trình. Bạn áp dụng tốt bước xác nhận lại thông tin với khách.', answer: 'Quy trình 4 bước: tiếp nhận, phân loại, chuyển đúng bộ phận, phản hồi khách trong 24 giờ.', file: 'quy-trinh-tiep-nhan.docx · 44 KB' }
+  ] : (p.pendingSubs ? [{ t: 'Bài tập thực hành: ' + D.programs[0], at: '02/12/2026 10:00', result: ['info', 'Chờ chấm'], answer: 'Bài làm minh hoạ.', file: 'bai-tap.pdf · 210 KB', pending: true }] : []);
+  var WEEKS = isMain ? [62, 85, 40, 0, 74, 96, 121, 118] : [8, 9, 7, 10, 6, 11, 12, 4].map(function (x, i) { return Math.round(p.minutes / 40 * x / 1.2) + i; });
+  var WL = ['12/10', '19/10', '26/10', '02/11', '09/11', '16/11', '23/11', '30/11'];
+
+  /* ---------------- Dựng ---------------- */
+  function crumbs() {
+    if (from === 'summary') {
+      return '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('summary', 'Tổng hợp') + ic('chevronRight', 'icon-sm') +
+        B.link('summary', p.deptName, '', { dept: p.dept }) + ic('chevronRight', 'icon-sm') + '<span aria-current="page">' + p.name + '</span></nav>';
+    }
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('team', 'Nhóm của tôi') + ic('chevronRight', 'icon-sm') + '<span aria-current="page">' + p.name + '</span></nav>';
+  }
+
+  function whoBlock() {
+    var last = p.lastActive === null ? 'Chưa học tháng này' : p.lastActive === 0 ? 'Học gần nhất: hôm nay' : 'Học gần nhất: ' + p.lastActive + ' ngày trước';
+    return '<section class="panel who"><div class="who-top"><span class="avatar">' + D.initials(p.name) + '</span><div>' +
+      '<h1>' + p.name + '</h1><div class="who-meta"><span>' + p.email + '</span><span>' + p.deptName + '</span><span>' + (D.big ? 'Gói Khối Văn phòng' : 'Gói Tiêu chuẩn') + '</span></div></div></div>' +
+      '<div class="facts num">' +
+        '<div class="fact"><b>' + p.done + '/' + p.assigned + '</b><span>Nhiệm vụ hoàn thành</span></div>' +
+        '<div class="fact' + (p.late ? ' is-bad' : '') + '"><b>' + p.late + '</b><span>Quá hạn</span></div>' +
+        '<div class="fact"><b>' + D.fmtMin(p.minutes) + '</b><span>Giờ học tháng 12</span></div>' +
+        '<div class="fact"><b>' + (function (t) { return t.charAt(0).toUpperCase() + t.slice(1); })(last.replace('Học gần nhất: ', '')) + '</b><span>Học gần nhất</span></div>' +
+      '</div>' +
+      (readOnly ? '<p class="ro-note">' + ic('eye', 'icon-sm') + 'Bạn đang xem ở chế độ chỉ đọc. Mỗi lần mở bài nộp được ghi nhật ký (người xem, thời điểm).</p>' : '') +
+      '</section>';
+  }
+
+  function tasksBlock() {
+    var rows = TASKS.map(function (t) {
+      return '<tr><td><b style="color:var(--c-ink);font-weight:600">' + t[0] + '</b></td><td>' + t[1] + '</td><td class="num">' + t[2] + '</td><td class="num">' + t[3] + '</td><td><span class="tag tag-' + t[4][0] + '">' + t[4][1] + '</span></td></tr>';
+    }).join('');
+    return '<section class="panel"><div class="panel-head"><h2 class="panel-title">Nhiệm vụ</h2><span class="meta num">' + TASKS.length + ' nhiệm vụ</span></div>' +
+      '<div class="panel-body table-wrap" style="padding-top:8px"><table class="table ob-table"><thead><tr><th>Nhiệm vụ</th><th>Chương trình</th><th>Hạn</th><th>Tiến độ</th><th>Trạng thái</th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+  }
+
+  function subsBlock() {
+    var head = '<div class="panel-head"><h2 class="panel-title">Bài nộp</h2><span class="meta num">' + SUBS.length + ' bài</span></div>';
+    if (!SUBS.length) return '<section class="panel">' + head + '<div class="panel-body"><p>' + first + ' chưa nộp bài nào.</p></div></section>';
+    var items = SUBS.map(function (s) {
+      var review = s.pending ? '<p class="meta">Chưa có kết quả.</p>' + (readOnly ? '' : '<p>' + B.link('grading', 'Chấm bài này', 'btn btn-outline') + '</p>')
+        : '<div class="review"><p style="color:var(--c-ink);font-weight:500">' + s.by + ' · ' + s.when + '</p><p>' + s.comment + '</p></div>';
+      return '<li><details class="sub"><summary><span><b>' + s.t + '</b><span class="meta">Nộp ' + s.at + '</span></span><span class="tag tag-' + s.result[0] + '">' + s.result[1] + '</span></summary>' +
+        '<div class="sub-body"><p style="color:var(--c-ink)">' + s.answer + '</p><p class="meta" style="display:flex;gap:6px;align-items:center">' + ic('file', 'icon-sm') + s.file + '</p>' + review + '</div></details></li>';
+    }).join('');
+    return '<section class="panel">' + head + '<ul class="subs" style="margin-top:8px">' + items + '</ul></section>';
+  }
+
+  function hoursBlock() {
+    var max = Math.max.apply(null, WEEKS) || 1;
+    var bars = WEEKS.map(function (m, i) {
+      return '<div class="wk' + (i === WEEKS.length - 1 ? ' is-now' : '') + '"><b class="num">' + m + '′</b><i style="height:' + Math.max(2, Math.round(m / max * 80)) + 'px"></i><span class="num">' + WL[i] + '</span></div>';
+    }).join('');
+    return '<section class="panel"><div class="panel-head"><h2 class="panel-title">Giờ học thực tế</h2><span class="meta">phút / tuần</span></div><div class="panel-body">' +
+      '<div class="wk-chart" role="img" aria-label="Số phút học 8 tuần gần nhất">' + bars + '</div>' +
+      '<p class="meta" style="margin-top:12px">Tuần hiện tại (sọc) chưa hết. Chỉ tính thời gian thật sự xem, đọc hoặc làm bài.</p></div></section>';
+  }
+
+  function render() {
+    if (P.state === 'loading') {
+      return crumbs() + '<div class="panel who" aria-busy="true"><div class="skel" style="height:56px;width:40%"></div><div class="skel" style="height:40px"></div></div>';
+    }
+    if (P.state === 'error') {
+      return crumbs() + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được hồ sơ thành viên.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    }
+    return crumbs() + '<div class="pgrid"><div class="col">' + whoBlock() + tasksBlock() + subsBlock() + '</div><div class="col">' + hoursBlock() + '</div></div>';
+  }
+  root.innerHTML = render();
+  document.title = p.name + ' · WeUp for Business';
+  root.addEventListener('toggle', function (e) {
+    if (e.target.open && e.target.classList.contains('sub') && P.role !== 'learner') B.toast('Đã ghi nhật ký lượt xem bài nộp.');
+  }, true);
+})();
+</script>
+</body>
+</html>

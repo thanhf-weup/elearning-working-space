@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhóm của tôi · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .bar-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: var(--s-md); }
+  .sumline { color: var(--c-ink); }
+  .sumline b { font-weight: 600; }
+  .sumline .bad { color: var(--c-error-deep); }
+  .team-table td { padding-top: 12px; padding-bottom: 12px; }
+  .prog { display: grid; grid-template-columns: 96px auto; gap: 10px; align-items: center; }
+  .cards { display: none; list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 1023px) {
+    .team-table th:nth-child(5), .team-table td:nth-child(5) { display: none; }
+  }
+  @media (max-width: 767px) {
+    .table-wrap { display: none; }
+    .cards { display: block; }
+    .card-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) 20px; gap: 12px; padding: 14px 16px; align-items: center; text-decoration: none; color: inherit; }
+    .card-row + .card-row { border-top: 1px solid var(--c-border-soft); }
+    .card-row b { color: var(--c-ink); font-weight: 600; display: block; }
+    .card-row .meta { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 4px; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO;
+  var shell = B.mount({ page: 'team', defaultRole: 'manager' });
+  var root = shell.root;
+  var view = B.qs.get('view') || 'all';
+  var pageNo = +(B.qs.get('p') || 1), PER = 20;
+
+  var team = D.people.filter(function (p) { return p.dept === D.manager.dept; });
+  /* Cần chú ý trước: quá hạn nhiều, rồi chưa học tháng này, rồi bài chờ chấm. */
+  team.sort(function (a, b) { return (b.late - a.late) || ((a.minutes ? 1 : 0) - (b.minutes ? 1 : 0)) || (b.pendingSubs - a.pendingSubs) || a.name.localeCompare(b.name, 'vi'); });
+  var lateN = team.filter(function (p) { return p.late; }).length;
+  var idleN = team.filter(function (p) { return !p.minutes; }).length;
+  var subsN = P.scale === 'large' ? 6 : 2;
+  var shown = team.filter(function (p) { return view === 'late' ? p.late : view === 'idle' ? !p.minutes : true; });
+  var pages = Math.max(1, Math.ceil(shown.length / PER));
+  var slice = shown.slice((pageNo - 1) * PER, pageNo * PER);
+
+  function last(p) { return p.lastActive === null ? '<span class="tag tag-muted">Chưa học tháng này</span>' : p.lastActive === 0 ? 'Hôm nay' : p.lastActive + ' ngày trước'; }
+  function bar(p) {
+    var w = function (x) { return (x / p.assigned * 100).toFixed(1) + '%'; };
+    return '<span class="mini-bar" style="width:96px" aria-hidden="true"><span class="c-done" style="width:' + w(p.done) + '"></span><span class="c-open" style="width:' + w(p.open) + '"></span><span class="c-late" style="width:' + w(p.late) + '"></span></span>';
+  }
+  function link(p, inner, cls) { return B.link('person', inner, cls, { id: p.id, from: 'team' }); }
+
+  function head() {
+    return '<div class="page-head"><div><h1 class="page-title">Nhóm của tôi</h1><p class="page-sub">' + D.depts.filter(function (d) { return d.id === D.manager.dept; })[0].name + ' · ' + team.length + ' thành viên</p></div>' +
+      B.link('grading', ic('inbox', 'icon-sm') + 'Chấm ' + subsN + ' bài đang chờ', 'btn btn-primary') + '</div>';
+  }
+  function toolbar() {
+    var seg = [['all', 'Tất cả', team.length], ['late', 'Có quá hạn', lateN], ['idle', 'Chưa học tháng này', idleN]].map(function (s) {
+      return B.link('team', s[1] + ' <span class="num" style="margin-left:6px;color:var(--c-body)">' + s[2] + '</span>', '', s[0] === 'all' ? {} : { view: s[0] }).replace('<a ', '<a aria-current="' + (view === s[0]) + '" ');
+    }).join('');
+    return '<div class="bar-row"><p class="sumline"><b class="bad num">' + lateN + ' người</b> có nhiệm vụ quá hạn · <b class="num">' + idleN + ' người</b> chưa học tháng này</p>' +
+      '<div class="seg" role="group" aria-label="Lọc thành viên">' + seg + '</div></div>';
+  }
+  function table() {
+    var rows = slice.map(function (p) {
+      return '<tr><td><div class="person-cell"><span class="avatar">' + D.initials(p.name) + '</span><span style="min-width:0">' + link(p, p.name, 'row-a') + '<span class="meta" style="display:block">' + p.email + '</span></span></div></td>' +
+        '<td><div class="prog">' + bar(p) + '<span class="num">' + p.done + '/' + p.assigned + '</span></div></td>' +
+        '<td class="r num"' + (p.late ? ' style="color:var(--c-error-deep);font-weight:600"' : '') + '>' + p.late + '</td>' +
+        '<td class="r num">' + (p.minutes ? D.fmtMin(p.minutes) : '0') + '</td>' +
+        '<td>' + last(p) + '</td>' +
+        '<td class="r">' + (p.pendingSubs ? B.link('grading', 'Chấm bài', 'btn btn-link') : '') + '</td></tr>';
+    }).join('');
+    var cards = slice.map(function (p) {
+      return '<li>' + link(p, '<span class="avatar">' + D.initials(p.name) + '</span><span style="min-width:0"><b>' + p.name + '</b><span class="meta num"><span>' + p.done + '/' + p.assigned + ' nhiệm vụ</span>' +
+        (p.late ? '<span class="tag tag-late">Quá hạn ' + p.late + '</span>' : '') + '<span>' + (p.minutes ? D.fmtMin(p.minutes) : 'Chưa học tháng này') + '</span></span></span>' + ic('chevronRight', 'icon-sm'), 'card-row') + '</li>';
+    }).join('');
+    var pager = pages > 1 ? '<div class="pager"><span class="meta num">' + ((pageNo - 1) * PER + 1) + '–' + Math.min(pageNo * PER, shown.length) + ' / ' + shown.length + ' người</span><div class="btns">' +
+      Array.apply(null, { length: pages }).map(function (_, i) {
+        var o = { p: i + 1 }; if (view !== 'all') o.view = view;
+        return B.link('team', String(i + 1), 'btn', o).replace('<a ', '<a aria-current="' + (i + 1 === pageNo) + '" ');
+      }).join('') + '</div></div>' : '';
+    if (!slice.length) return '<section class="panel"><div class="panel-body"><p style="color:var(--c-ink)">Không có ai trong bộ lọc này.</p></div></section>';
+    return '<section class="panel"><div class="table-wrap"><table class="table team-table"><thead><tr><th>Thành viên</th><th>Nhiệm vụ hoàn thành</th><th class="r">Quá hạn</th><th class="r">Giờ học tháng 12</th><th>Học gần nhất</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<ul class="cards">' + cards + '</ul>' + pager + '</section>';
+  }
+
+  function render() {
+    if (P.state === 'loading') return head() + '<div class="panel" style="padding:20px;display:grid;gap:14px" aria-busy="true">' + [1, 2, 3, 4, 5].map(function () { return '<div class="skel" style="height:36px"></div>'; }).join('') + '</div>';
+    if (P.state === 'error') return head() + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được danh sách thành viên.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    if (P.state === 'empty') return head() + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Nhóm của bạn chưa có thành viên. HR thêm người vào phòng ban bạn phụ trách thì danh sách sẽ hiện ở đây.</p></section>';
+    return head() + toolbar() + table();
+  }
+  root.innerHTML = render();
+})();
+</script>
+</body>
+</html>

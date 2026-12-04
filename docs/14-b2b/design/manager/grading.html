@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chờ chấm · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .filters { display: flex; gap: var(--s-sm); flex-wrap: wrap; align-items: center; margin-bottom: var(--s-md); }
+  .field { height: 40px; border: 1px solid var(--c-border-input); border-radius: var(--r-input); background: #fff; padding: 0 12px; font: inherit; font-size: var(--fs-body-lg); color: var(--c-ink); min-width: 0; }
+  .field:focus-visible { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 2px rgba(6, 0, 140, 0.12); }
+  .search { position: relative; flex: 1 1 240px; max-width: 320px; }
+  .search .field { width: 100%; padding-left: 38px; }
+  .search .icon { position: absolute; left: 12px; top: 10px; color: var(--c-body); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: var(--r-pill);
+    border: 1px solid var(--c-border); background: #fff; color: var(--c-ink); font-weight: 500; cursor: pointer;
+  }
+  .chip[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+  .chip .num { font-weight: 600; }
+
+  .grade-grid { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: var(--s-lg); align-items: start; }
+  .queue { position: sticky; top: calc(var(--header-h) + 16px); max-height: calc(100vh - var(--header-h) - 32px); overflow-y: auto; }
+  .q-label { padding: var(--s-md) 20px 6px; font-size: var(--fs-label); font-weight: 600; color: var(--c-ink); display: flex; gap: 8px; }
+  .q-label .num { color: var(--c-body); font-weight: 500; }
+  .q-list { list-style: none; margin: 0; padding: 0 8px 8px; display: grid; gap: 2px; }
+  .q-item {
+    width: 100%; text-align: left; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px;
+    padding: 12px; border-radius: var(--r-item); border: 1px solid transparent; background: none; cursor: pointer; color: inherit;
+  }
+  .q-item:hover { background: var(--c-surface-subtle); }
+  .q-item[aria-current='true'] { background: var(--c-primary-tint); border-color: var(--c-primary-200); }
+  .q-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .q-name { color: var(--c-ink); font-weight: 600; }
+  .q-task { display: block; color: var(--c-ink); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .q-meta { display: block; margin-top: 2px; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-body); }
+  .recent summary { cursor: pointer; padding: var(--s-md) 20px; color: var(--c-ink); font-weight: 600; font-size: var(--fs-label); list-style: none; display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--c-border-soft); }
+  .recent summary::-webkit-details-marker { display: none; }
+  .recent[open] summary .icon { transform: rotate(90deg); }
+  .recent summary .icon { transition: transform 0.2s; }
+  .r-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 20px; align-items: center; }
+  .r-item + .r-item { border-top: 1px solid var(--c-border-soft); }
+  .r-item b { color: var(--c-ink); font-weight: 500; }
+
+  .detail { min-width: 0; }
+  .d-head { display: flex; justify-content: space-between; gap: var(--s-md); flex-wrap: wrap; padding: 20px 24px; border-bottom: 1px solid var(--c-border-soft); }
+  .d-who { display: flex; gap: 12px; align-items: center; }
+  .d-who h2 { font-size: var(--fs-title); line-height: var(--lh-title); color: var(--c-ink); font-weight: 700; }
+  .d-sub { color: var(--c-body); }
+  .d-when { text-align: right; display: grid; gap: 4px; justify-items: end; color: var(--c-ink); }
+  .d-body { padding: 20px 24px; display: grid; gap: 20px; }
+  .d-task { font-size: var(--fs-title-sm); line-height: var(--lh-title-sm); font-weight: 600; color: var(--c-ink); }
+  .brief { border: 1px solid var(--c-border-soft); border-radius: var(--r-item); }
+  .brief summary { cursor: pointer; padding: 12px 16px; color: var(--c-ink); font-weight: 500; list-style: none; display: flex; gap: 8px; align-items: center; }
+  .brief summary::-webkit-details-marker { display: none; }
+  .brief[open] summary .icon { transform: rotate(90deg); }
+  .brief p { padding: 0 16px 14px; max-width: 72ch; }
+  .prev { border-radius: var(--r-item); background: var(--c-surface-subtle); padding: 14px 16px; display: grid; gap: 6px; }
+  .prev-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; color: var(--c-ink); font-weight: 500; }
+  .answer { max-width: 72ch; color: var(--c-ink); font-size: var(--fs-body-lg); line-height: 26px; display: grid; gap: 12px; }
+  .files { display: grid; gap: 8px; }
+  .file { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--c-border-soft); border-radius: var(--r-item); max-width: 520px; }
+  .file .icon { color: var(--c-primary); }
+  .file b { color: var(--c-ink); font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file > span { flex: 1; min-width: 0; }
+  .log-note { display: flex; gap: 6px; align-items: center; font-size: var(--fs-label); color: var(--c-body); }
+
+  .form { border-top: 1px solid var(--c-border-soft); padding: 20px 24px 24px; display: grid; gap: 16px; }
+  .form legend { font-weight: 600; color: var(--c-ink); margin-bottom: 8px; padding: 0; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  .results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .res { position: relative; }
+  .res input { position: absolute; opacity: 0; }
+  .res label { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--c-border); border-radius: var(--r-item); cursor: pointer; min-height: 44px; }
+  .res label b { color: var(--c-ink); font-weight: 600; display: flex; gap: 6px; align-items: center; }
+  .res label span { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-body); }
+  .res input:focus-visible + label { outline: 2px solid var(--c-primary-200); outline-offset: 2px; }
+  .res input:checked + label { border-color: var(--c-primary); background: var(--c-primary-tint); box-shadow: inset 0 0 0 1px var(--c-primary); }
+  .res-pass b .icon { color: var(--c-success-deep); }
+  .res-redo b .icon { color: var(--c-warning-deep); }
+  .res-fail b .icon { color: var(--c-error-deep); }
+  .form label.lbl { display: block; font-weight: 600; color: var(--c-ink); margin-bottom: 6px; font-size: var(--fs-body-lg); }
+  textarea.field { width: 100%; height: auto; min-height: 112px; padding: 10px 12px; line-height: 24px; resize: vertical; }
+  .hint { margin-top: 6px; font-size: var(--fs-label); color: var(--c-body); }
+  .hint.err { color: var(--c-error-deep); }
+  .actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .back-list { display: none; }
+
+  @media (max-width: 1023px) {
+    .grade-grid { grid-template-columns: minmax(0, 1fr); }
+    .queue { position: static; max-height: none; }
+    .grade-grid .detail { display: none; }
+    .grade-grid.show-detail .queue-wrap { display: none; }
+    .grade-grid.show-detail .detail { display: block; }
+    .back-list { display: inline-flex; margin-bottom: 12px; }
+  }
+  @media (max-width: 767px) {
+    .results { grid-template-columns: minmax(0, 1fr); }
+    .d-head, .d-body, .form { padding-left: 16px; padding-right: 16px; }
+    .d-when { text-align: left; justify-items: start; }
+    .search { max-width: none; flex-basis: 100%; }
+    .filters select { flex: 1 1 140px; }
+    .actions .btn-primary { width: 100%; height: 48px; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon;
+  var shell = B.mount({ page: 'grading', defaultRole: 'manager' });
+  var root = shell.root;
+  var big = P.scale === 'large';
+  var isHR = P.role === 'hr';
+  var unassignedOnly = B.qs.get('filter') === 'unassigned';
+
+  /* ---------------- Dữ liệu minh hoạ ---------------- */
+  var BRIEF = 'Viết kịch bản xử lý một khiếu nại về giao hàng trễ theo quy trình 5 bước: lắng nghe, xác nhận lại thông tin, xin lỗi, đề xuất phương án, theo dõi sau xử lý. Tối đa 2 trang, có thể kèm file PDF hoặc DOCX.';
+  var ITEMS = [
+    { id: 's1', who: 'Phạm Thu Trang', dept: 'Chăm sóc khách hàng', task: 'Bài tập: Kịch bản xử lý khiếu nại', program: 'Chăm sóc khách hàng Q4', at: '30/11 16:05', ago: '4 ngày trước', late: 'Trễ hạn 1 ngày', due: '29/11', attempt: 1,
+      text: ['Khi khách gọi báo đơn hàng giao trễ, mình để khách nói hết, không ngắt lời và ghi lại mã đơn, thời điểm cam kết giao.', 'Sau đó mình đọc lại thông tin: "Anh/chị đặt đơn DH-20418 ngày 25/11, hẹn giao 28/11 nhưng tới nay chưa nhận, đúng không ạ?" rồi xin lỗi vì sự bất tiện.', 'Phương án: kiểm tra với kho trong 15 phút, gọi lại khách; nếu trễ do bên mình thì miễn phí vận chuyển cho đơn sau.'],
+      files: [['kich-ban-khieu-nai-thu-trang.pdf', '386 KB']] },
+    { id: 's2', who: 'Đỗ Gia Huy', dept: 'Chăm sóc khách hàng', task: 'Bài tập: Kịch bản xử lý khiếu nại', program: 'Chăm sóc khách hàng Q4', at: '03/12 10:40', ago: 'Hôm qua', due: '20/12', attempt: 2,
+      prev: { result: ['soon', 'Cần làm lại'], by: 'Trần Quốc Bảo', when: '01/12', comment: 'Bạn thiếu bước theo dõi sau xử lý. Bổ sung cách hẹn gọi lại và ghi chú vào hệ thống.' },
+      text: ['Em đã bổ sung bước 5: sau khi giao xong, em gọi lại khách trong 24 giờ để hỏi đã nhận đủ hàng chưa và ghi chú kết quả vào phiếu yêu cầu.', 'Nếu khách vẫn chưa hài lòng, em chuyển trưởng ca xử lý và báo khách thời gian phản hồi cụ thể.'],
+      files: [['kich-ban-khieu-nai-v2.docx', '58 KB'], ['ghi-am-mau.mp3', '2,4 MB']] }
+  ];
+  if (big) {
+    ITEMS = ITEMS.concat([
+      { id: 's3', who: 'Vũ Ngọc Hạnh', dept: 'Chăm sóc khách hàng', task: 'Bài tập: Báo cáo tình huống khách hàng khó', program: 'Chăm sóc khách hàng Q4', at: '26/11 11:20', ago: '8 ngày trước', due: '30/11', attempt: 1, text: ['Tình huống: khách hàng doanh nghiệp yêu cầu hoàn tiền toàn bộ lô hàng vì 3/120 sản phẩm lỗi.'], files: [['bao-cao-tinh-huong.pdf', '1,1 MB']] },
+      { id: 's4', who: 'Lê Hữu Phong', dept: 'Chăm sóc khách hàng', task: 'Bài tập: Kịch bản xử lý khiếu nại', program: 'Chăm sóc khách hàng Q4', at: '27/11 08:55', ago: '7 ngày trước', due: '29/11', attempt: 1, text: ['Kịch bản gồm 5 bước như hướng dẫn, có ví dụ hội thoại cho từng bước.'], files: [] },
+      { id: 's5', who: 'Bùi Thanh Tâm', dept: 'Chăm sóc khách hàng', task: 'Bài tập: Ghi âm cuộc gọi mẫu', program: 'Chăm sóc khách hàng Q4', at: '28/11 15:30', ago: '6 ngày trước', late: 'Trễ hạn 2 ngày', due: '26/11', attempt: 1, text: ['Em gửi file ghi âm cuộc gọi mẫu 4 phút.'], files: [['cuoc-goi-mau.m4a', '3,8 MB']] },
+      { id: 's6', who: 'Ngô Phương Linh', dept: 'Chăm sóc khách hàng', task: 'Bài tập: Báo cáo tình huống khách hàng khó', program: 'Chăm sóc khách hàng Q4', at: '29/11 17:45', ago: '5 ngày trước', due: '30/11', attempt: 1, text: ['Khách phản ánh nhân viên giao hàng thái độ chưa tốt; em đề xuất quy trình xin lỗi và tặng mã giảm giá.'], files: [] }
+    ]);
+    if (isHR) {
+      ITEMS = ITEMS.concat([
+        { id: 's7', who: 'Đặng Minh Quân', dept: 'Kinh doanh miền Bắc', task: 'Bài tập: Bản cam kết bảo mật thông tin', program: 'Tuân thủ bắt buộc 2026', at: '27/11 09:10', ago: '7 ngày trước', due: '02/12', attempt: 1, text: ['Đã ký và gửi bản cam kết.'], files: [['cam-ket-bao-mat.pdf', '240 KB']] },
+        { id: 's8', who: 'Hoàng Thị Mai', dept: 'Vận hành kho', task: 'Bài tập: Bản cam kết bảo mật thông tin', program: 'Tuân thủ bắt buộc 2026', at: '28/11 14:00', ago: '6 ngày trước', due: '02/12', attempt: 1, text: ['Đã ký và gửi bản cam kết.'], files: [['cam-ket.pdf', '198 KB']] },
+        { id: 's9', who: 'Lý Quốc Sơn', dept: 'Kinh doanh miền Nam', task: 'Bài tập: Kế hoạch chăm sóc khách hàng lớn', program: 'Kỹ năng mềm khối văn phòng', at: '02/12 10:00', ago: '2 ngày trước', due: '10/12', attempt: 1, text: ['Kế hoạch 3 tháng cho 5 khách hàng lớn nhất khu vực.'], files: [['ke-hoach-kh-lon.xlsx', '64 KB']] },
+        { id: 'u1', who: 'Dương Hải Nam', dept: 'Công nghệ', unassigned: true, task: 'Bài tập: Bản cam kết bảo mật thông tin', program: 'Tuân thủ bắt buộc 2026', at: '26/11 08:20', ago: '8 ngày trước', due: '02/12', attempt: 1, text: ['Đã ký và gửi bản cam kết.'], files: [['cam-ket-hai-nam.pdf', '210 KB']] },
+        { id: 'u2', who: 'Trần Gia Khánh', dept: 'Công nghệ', unassigned: true, task: 'Bài tập: Bản cam kết bảo mật thông tin', program: 'Tuân thủ bắt buộc 2026', at: '26/11 09:45', ago: '8 ngày trước', due: '02/12', attempt: 1, text: ['Đã ký và gửi bản cam kết.'], files: [['cam-ket.pdf', '205 KB']] },
+        { id: 'u3', who: 'Phạm Ngọc Yến', dept: 'Chưa thuộc phòng ban', unassigned: true, task: 'Bài tập: Giới thiệu bản thân', program: 'Hội nhập nhân viên mới', at: '01/12 08:30', ago: '3 ngày trước', due: '08/12', attempt: 1, text: ['Em là nhân viên mới bộ phận Pháp chế, bắt đầu từ 24/11.'], files: [] },
+        { id: 'u4', who: 'Vũ Đức Hiếu', dept: 'Công nghệ', unassigned: true, task: 'Bài tập: Bản cam kết bảo mật thông tin', program: 'Tuân thủ bắt buộc 2026', at: '01/12 11:00', ago: '3 ngày trước', due: '02/12', attempt: 1, text: ['Đã ký và gửi bản cam kết.'], files: [['cam-ket.pdf', '201 KB']] }
+      ]);
+    }
+  }
+  var RECENT = [
+    { who: 'Nguyễn Minh Anh', task: 'Bài tập: Kịch bản xử lý khiếu nại', result: ['soon', 'Cần làm lại'], when: 'Hôm qua, 16:40' },
+    { who: 'Lê Thu Hà', task: 'Bài tập: Quy trình tiếp nhận yêu cầu', result: ['ok', 'Đạt'], when: '02/12' },
+    { who: 'Bùi Văn Long', task: 'Bài tập: Quy trình tiếp nhận yêu cầu', result: ['late', 'Chưa đạt'], when: '01/12' }
+  ];
+  var unassignedCount = ITEMS.filter(function (i) { return i.unassigned; }).length;
+
+  var queue = ITEMS.filter(function (i) { return unassignedOnly ? i.unassigned : true; });
+  /* Cũ nhất trước. */
+  queue.sort(function (a, b) { return toKey(a.at) - toKey(b.at); });
+  function toKey(s) { var m = s.match(/(\d+)\/(\d+) (\d+):(\d+)/); return +m[2] * 1e6 + +m[1] * 1e4 + +m[3] * 100 + +m[4]; }
+  var current = queue[0] ? queue[0].id : null;
+
+  /* ---------------- Dựng ---------------- */
+  function initials(n) { var p = n.split(' '); return (p[p.length - 2][0] + p[p.length - 1][0]).toUpperCase(); }
+
+  function head() {
+    var oldest = queue[0];
+    return '<div class="page-head"><div><h1 class="page-title">Chờ chấm</h1><p class="page-sub">' +
+      (queue.length ? queue.length + ' bài đang chờ · cũ nhất nộp ' + oldest.at.split(' ')[0] : 'Không còn bài chờ') +
+      (isHR ? ' · toàn doanh nghiệp' : ' · nhóm Chăm sóc khách hàng') + '</p></div></div>';
+  }
+
+  function filters() {
+    var progs = ['Tất cả chương trình'].concat(ITEMS.map(function (i) { return i.program; }).filter(function (v, i, a) { return a.indexOf(v) === i; }));
+    var depts = ['Tất cả phòng ban'].concat(ITEMS.map(function (i) { return i.dept; }).filter(function (v, i, a) { return a.indexOf(v) === i; }));
+    return '<div class="filters" role="search">' +
+      '<label class="search"><span class="sr-only">Tìm người nộp</span>' + ic('search', 'icon-sm') + '<input class="field" type="search" placeholder="Tìm người nộp"></label>' +
+      '<select class="field" aria-label="Lọc chương trình">' + progs.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select>' +
+      (isHR || depts.length > 2 ? '<select class="field" aria-label="Lọc phòng ban">' + depts.map(function (p) { return '<option>' + p + '</option>'; }).join('') + '</select>' : '') +
+      (isHR ? '<a class="chip" aria-pressed="' + unassignedOnly + '" href="' + B.href('grading', unassignedOnly ? {} : { filter: 'unassigned' }) + '">' + ic('userX', 'icon-sm') + 'Chưa có người chấm <span class="num">' + unassignedCount + '</span></a>' : '') +
+      '</div>';
+  }
+
+  function queueBlock() {
+    var items = queue.map(function (i) {
+      var tags = (i.late ? '<span class="tag tag-late">' + i.late + '</span>' : '') +
+        (i.attempt > 1 ? '<span class="tag tag-info">Lần ' + i.attempt + '</span>' : '') +
+        (i.unassigned ? '<span class="tag tag-soon">Chưa có người chấm</span>' : '');
+      return '<li><button class="q-item" type="button" data-id="' + i.id + '" aria-current="' + (i.id === current) + '">' +
+        '<span class="avatar">' + initials(i.who) + '</span><span style="min-width:0">' +
+        '<span class="q-top"><span class="q-name">' + i.who + '</span>' + tags + '</span>' +
+        '<span class="q-task">' + i.task + '</span>' +
+        '<span class="q-meta">Nộp ' + i.ago + ' · ' + i.dept + '</span></span></button></li>';
+    }).join('');
+    var recent = RECENT.map(function (r) {
+      return '<div class="r-item"><span><b>' + r.who + '</b><span class="meta" style="display:block">' + r.task + ' · ' + r.when + '</span></span>' +
+        '<span style="display:flex;gap:8px;align-items:center"><span class="tag tag-' + r.result[0] + '">' + r.result[1] + '</span>' +
+        '<button class="btn btn-link" type="button" data-edit>Sửa</button></span></div>';
+    }).join('');
+    return '<div class="queue-wrap"><section class="panel queue" aria-label="Danh sách bài chờ chấm">' +
+      '<div class="q-label">Đang chờ, cũ nhất trước <span class="num">' + queue.length + '</span></div>' +
+      '<ul class="q-list">' + items + '</ul>' +
+      '<details class="recent"><summary>' + ic('chevronRight', 'icon-sm') + 'Đã chấm gần đây</summary>' + recent + '</details>' +
+      '</section></div>';
+  }
+
+  function detailBlock() {
+    var i = queue.filter(function (x) { return x.id === current; })[0];
+    if (!i) return '';
+    var first = i.who.split(' ').pop();
+    var prev = i.prev ? '<div class="prev"><div class="prev-top">Lần nộp trước <span class="tag tag-' + i.prev.result[0] + '">' + i.prev.result[1] + '</span><span class="meta">' + i.prev.by + ' · ' + i.prev.when + '</span></div><p>' + i.prev.comment + '</p></div>' : '';
+    var files = i.files.length ? '<div class="files">' + i.files.map(function (f) {
+      return '<div class="file">' + ic('file') + '<span><b>' + f[0] + '</b><span class="meta">' + f[1] + '</span></span><a class="btn btn-link" href="#" data-open>Mở tệp</a></div>';
+    }).join('') + '</div>' : '';
+    return '<section class="panel detail" aria-label="Bài nộp của ' + i.who + '">' +
+      '<div class="d-head"><div><button class="btn btn-link back-list" type="button" data-back>' + ic('arrowLeft', 'icon-sm') + 'Danh sách</button>' +
+        '<div class="d-who"><span class="avatar">' + initials(i.who) + '</span><div><h2>' + i.who + '</h2><p class="d-sub">' + i.dept + ' · ' + i.program + '</p></div></div></div>' +
+        '<div class="d-when num"><span>Lần ' + i.attempt + ' · nộp ' + i.at.replace(' ', '/2026 lúc ') + '</span><span class="meta">Hạn ' + i.due + '/2026</span>' + (i.late ? '<span class="tag tag-late">' + i.late + '</span>' : '') + '</div></div>' +
+      '<div class="d-body"><h3 class="d-task">' + i.task + '</h3>' +
+        '<details class="brief"><summary>' + ic('chevronRight', 'icon-sm') + 'Đề bài</summary><p>' + BRIEF + '</p></details>' +
+        prev +
+        '<div class="answer">' + i.text.map(function (t) { return '<p>' + t + '</p>'; }).join('') + '</div>' + files +
+        (isHR || P.role === 'ceo' ? '<p class="log-note">' + ic('info', 'icon-sm') + 'Lượt xem bài nộp của người khác được ghi nhật ký.</p>' : '') +
+      '</div>' +
+      (P.access === 'read_only' ? '' :
+      '<form class="form" novalidate data-form><fieldset><legend>Kết quả</legend><div class="results">' +
+        res('pass', 'Đạt', 'checkCircle', 'Hoàn thành nhiệm vụ') +
+        res('redo', 'Cần làm lại', 'refresh', first + ' nộp lại lần ' + (i.attempt + 1)) +
+        res('fail', 'Chưa đạt', 'alert', 'Kết thúc, không nộp lại') +
+      '</div></fieldset>' +
+      '<div><label class="lbl" for="cmt">Nhận xét cho ' + first + '</label><textarea class="field" id="cmt" placeholder="Điều làm tốt, điều cần sửa"></textarea>' +
+        '<p class="hint" id="cmt-hint">Bắt buộc khi chọn Cần làm lại hoặc Chưa đạt. ' + first + ' nhận thông báo ngay sau khi bạn gửi.</p></div>' +
+      '<div class="actions"><button class="btn btn-primary btn-lg" type="submit">Gửi kết quả</button>' +
+        (queue.length > 1 ? '<button class="btn btn-link" type="button" data-skip>Để sau, xem bài tiếp theo</button>' : '') + '</div></form>') +
+    '</section>';
+  }
+  function res(v, label, icon, sub) {
+    return '<div class="res res-' + v + '"><input type="radio" name="result" id="r-' + v + '" value="' + v + '"><label for="r-' + v + '"><b>' + ic(icon, 'icon-sm') + label + '</b><span>' + sub + '</span></label></div>';
+  }
+
+  function emptyState(msg) {
+    return '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>' + msg + '</p>' +
+      B.link('team', ic('users', 'icon-sm') + 'Xem nhóm của tôi', 'btn btn-outline') + '</section>';
+  }
+
+  function skeleton() {
+    var s = function (h, w) { return '<div class="skel" style="height:' + h + 'px;width:' + (w || '100%') + '"></div>'; };
+    return '<div class="grade-grid"><div class="panel" style="padding:16px;display:grid;gap:14px" aria-busy="true">' +
+      [1, 2, 3, 4].map(function () { return '<div style="display:grid;grid-template-columns:36px 1fr;gap:12px">' + s(36) + '<div style="display:grid;gap:6px">' + s(14, '60%') + s(12, '85%') + '</div></div>'; }).join('') +
+      '</div><div class="panel" style="padding:24px;display:grid;gap:14px">' + s(28, '40%') + s(16, '60%') + s(120) + s(44) + '</div></div>';
+  }
+
+  function render() {
+    var top = head() + filters();
+    if (P.state === 'loading') return top + skeleton();
+    if (P.state === 'error') {
+      return top + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được danh sách bài chờ chấm.</p>' +
+        '<button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    }
+    if (P.state === 'empty' || !queue.length) {
+      return top + emptyState(unassignedOnly ? 'Không có bài nào thiếu người chấm.' : 'Không có bài chờ chấm. Bài mới nộp sẽ hiện ở đây, cũ nhất trước.');
+    }
+    return top + '<div class="grade-grid" data-grid>' + queueBlock() + detailBlock() + '</div>';
+  }
+
+  function paint(showDetail) {
+    root.innerHTML = render();
+    var g = root.querySelector('[data-grid]');
+    if (g && showDetail) g.classList.add('show-detail');
+  }
+  paint(false);
+
+  /* ---------------- Tương tác ---------------- */
+  root.addEventListener('click', function (e) {
+    var it = e.target.closest('.q-item');
+    if (it) { current = it.getAttribute('data-id'); paint(true); window.scrollTo(0, 0); return; }
+    if (e.target.closest('[data-back]')) { paint(false); return; }
+    if (e.target.closest('[data-skip]')) {
+      var idx = queue.map(function (x) { return x.id; }).indexOf(current);
+      current = queue[(idx + 1) % queue.length].id; paint(true); return;
+    }
+    if (e.target.closest('[data-open]')) { e.preventDefault(); B.toast('Mở tệp qua đường dẫn ký, hết hạn sau 5 phút.'); return; }
+    if (e.target.closest('[data-edit]')) { B.toast('Sửa kết quả đã gửi: bắt buộc nhập lý do, có ghi nhật ký.'); }
+  });
+  root.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var f = e.target;
+    var r = f.querySelector('input[name=result]:checked');
+    var cmt = f.querySelector('#cmt'), hint = f.querySelector('#cmt-hint');
+    if (!r) { B.toast('Chọn kết quả trước khi gửi.'); f.querySelector('#r-pass').focus(); return; }
+    if (r.value !== 'pass' && !cmt.value.trim()) {
+      hint.textContent = 'Viết nhận xét để người nộp biết cần sửa gì.'; hint.classList.add('err'); cmt.setAttribute('aria-invalid', 'true'); cmt.focus(); return;
+    }
+    var idx = queue.map(function (x) { return x.id; }).indexOf(current);
+    var done = queue.splice(idx, 1)[0];
+    RECENT.unshift({ who: done.who, task: done.task, result: { pass: ['ok', 'Đạt'], redo: ['soon', 'Cần làm lại'], fail: ['late', 'Chưa đạt'] }[r.value], when: 'Vừa xong' });
+    current = queue.length ? queue[Math.min(idx, queue.length - 1)].id : null;
+    B.toast('Đã gửi kết quả cho ' + done.who + (queue.length ? '. Mở bài tiếp theo.' : '.'));
+    paint(!!queue.length && window.innerWidth < 1024);
+  });
+})();
+</script>
+</body>
+</html>

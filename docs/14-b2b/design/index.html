@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bản đồ màn · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="assets/tokens.css">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+  body { background: var(--c-surface-layout); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 40px 24px 64px; }
+  .top { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+  .top img { height: 34px; }
+  .lead { max-width: 70ch; margin: 8px 0 32px; color: var(--c-body); font-size: var(--fs-body-lg); line-height: var(--lh-body-lg); }
+  .role { margin-bottom: 24px; }
+  .role h2 { font-size: var(--fs-title); line-height: var(--lh-title); color: var(--c-ink); margin-bottom: 4px; }
+  .role > p { color: var(--c-body); margin-bottom: 12px; }
+  .rows { list-style: none; margin: 0; padding: 4px 0; }
+  .row { display: grid; grid-template-columns: minmax(180px, 1fr) 2fr auto; gap: 16px; align-items: center; padding: 12px 20px; }
+  .row + .row { border-top: 1px solid var(--c-border-soft); }
+  .row b { color: var(--c-ink); font-weight: 600; }
+  .states { display: flex; flex-wrap: wrap; gap: 6px; }
+  .states a { font-size: var(--fs-label); padding: 2px 10px; border-radius: var(--r-item); background: var(--c-primary-tint); text-decoration: none; }
+  .states a:hover { background: #c2c1e6; }
+  .soon { color: var(--c-body); font-weight: 400; }
+  @media (max-width: 767px) { .row { grid-template-columns: 1fr; gap: 6px; padding: 12px 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="assets/logo-weup-red.svg" alt="WeUp"><h1 class="page-title">Bản đồ màn · WeUp for Business</h1></div>
+  <p class="lead">Prototype HTML tĩnh của cổng B2B, theo <code>docs/14-b2b/b2b-spec.md</code> §12. Mở màn bất kỳ, dùng nút "Prototype" ở góc dưới phải để đổi vai trò, chế độ truy cập, trạng thái và quy mô dữ liệu. Mọi tên và số liệu là dữ liệu minh hoạ.</p>
+  <div id="map"></div>
+</div>
+<script>
+(function () {
+  /* built: đã dựng. states: các biến thể mở nhanh. */
+  var MAP = [
+    { role: 'Nhân viên (người học)', note: 'Thiết kế từ 375px. Màn đầu: Hôm nay.', items: [
+      { name: 'Hôm nay', href: 'learner/today.html', q: 'role=learner', built: true, desc: 'Việc tiếp theo, nhiệm vụ theo mức gấp, phản hồi mới, giờ học tuần này',
+        states: [['Nhỏ', ''], ['Lớn', 'scale=large'], ['Đang tải', 'state=loading'], ['Trống', 'state=empty'], ['Lỗi khối', 'state=error'], ['Không có gói', 'state=noseat'], ['DN đang thiết lập', 'access=setup_only']] },
+      { name: 'Lộ trình của tôi', href: 'learner/path.html', q: 'role=learner', built: true, desc: 'Nhiệm vụ theo nhóm; chi tiết chương trình, "Dùng kết quả đã có"',
+        states: [['Danh sách', ''], ['Có quá hạn', 'scale=large'], ['Chi tiết', 'id=p2'], ['Không có gói', 'state=noseat'], ['Trống', 'state=empty']] },
+      { name: 'Kho học', href: 'learner/library.html', q: 'role=learner', built: true, desc: 'Học tự chọn trong gói, không tính vào nhiệm vụ',
+        states: [['Nhỏ', ''], ['Lớn', 'scale=large'], ['Không có gói', 'state=noseat'], ['Đang tải', 'state=loading']] },
+      { name: 'Trình học', href: 'learner/player.html', q: 'role=learner', built: true, desc: 'Video bấm phát được, mục lục chương trình, lưu tiến độ, giờ học hôm nay',
+        states: [['Đang học', ''], ['Hoàn thành', 'done=1'], ['Ngoại tuyến', 'net=off'], ['Lưu lỗi', 'save=fail'], ['Ngoài gói', 'state=error'], ['Đang tải', 'state=loading']] },
+      { name: 'Quiz', href: 'learner/quiz.html', q: 'role=learner', built: true, desc: 'Bắt đầu → làm bài (đồng hồ, tự lưu, đánh dấu) → kết quả',
+        states: [['Bắt đầu', ''], ['Đang làm', 'view=doing'], ['Đạt', 'view=result'], ['Chưa đạt', 'view=fail'], ['Hết giờ', 'state=error']] },
+      { name: 'Nộp bài', href: 'learner/submission.html', q: 'role=learner', built: true, desc: 'Nhận xét lần trước, viết bài, tải tệp, đã nộp chờ chấm',
+        states: [['Nộp lại', ''], ['Lỗi tệp', 'err=file'], ['Đã nộp', 'view=done']] }
+    ] },
+    { role: 'HR / Admin doanh nghiệp', note: 'Thiết kế từ 1024px. Màn đầu: Tổng quan.', items: [
+      { name: 'Tổng quan', href: 'admin/overview.html', q: 'role=hr', built: true, desc: 'Việc cần xử lý, chỗ theo gói, tiến độ nhiệm vụ, giờ học thực tế',
+        states: [['Nhỏ', ''], ['Lớn + vượt chỗ', 'scale=large'], ['Đang tải', 'state=loading'], ['Hết việc / chưa có dữ liệu', 'state=empty'], ['Lỗi khối', 'state=error'], ['Đang thiết lập', 'access=setup_only'], ['Chỉ xem', 'access=read_only']] },
+      { name: 'Nhân sự', href: 'admin/members.html', q: 'role=hr', built: true, desc: 'Thành viên (lọc gói, "Chưa có gói", gắn gói), Lời mời (gửi lỗi, gửi lại), Import (wizard bấm thử được)',
+        states: [['Thành viên', ''], ['Lớn', 'scale=large'], ['Chưa có gói', 'scale=large&pkg=none'], ['Lời mời', 'scale=large&tab=invites'], ['Import bước 1', 'scale=large&tab=import'], ['Import xem trước', 'scale=large&tab=import&step=4'], ['Đang thiết lập', 'access=setup_only&tab=invites'], ['Trống', 'state=empty']] },
+      { name: 'Phòng ban', href: 'admin/departments.html', q: 'role=hr', built: true, desc: 'Manager từng phòng, cảnh báo phòng chưa có Manager, không xoá phòng còn người',
+        states: [['Nhỏ', ''], ['Lớn (thiếu Manager)', 'scale=large'], ['Trống', 'state=empty'], ['Chỉ xem', 'access=read_only']] },
+      { name: 'Chương trình', href: 'admin/programs.html', q: 'role=hr', built: true, desc: 'Danh sách, phiên bản, bản nháp chưa phát hành',
+        states: [['Danh sách', ''], ['Lớn', 'scale=large'], ['Trống', 'state=empty']] },
+      { name: 'Soạn chương trình', href: 'admin/program-edit.html', q: 'role=hr', built: true, desc: 'Hai cột: kho nội dung của gói | thứ tự khuyến nghị, bắt buộc, quiz, phát hành phiên bản',
+        states: [['Đang sửa', 'scale=large&id=p2'], ['Chương trình mới', 'id=new'], ['Chỉ xem', 'access=read_only&id=p2']] },
+      { name: 'Giao học', href: 'admin/assign.html', q: 'role=hr', built: true, desc: 'Danh sách đợt giao, tiến độ, "Chưa được giao" và giao bổ sung',
+        states: [['Nhỏ', ''], ['Lớn', 'scale=large'], ['Mở chưa được giao', 'scale=large&open=b2'], ['Đang thiết lập', 'access=setup_only']] },
+      { name: 'Tạo đợt giao', href: 'admin/assign-new.html', q: 'role=hr', built: true, desc: 'Một trang + khung tóm tắt: sẽ giao N người, bỏ qua M người và lý do',
+        states: [['Nhỏ', ''], ['Lớn', 'scale=large']] },
+      { name: 'Báo cáo', href: 'admin/reports.html', q: 'role=hr', built: true, desc: 'Bảng nhiệm vụ theo bộ lọc, xuất file chạy nền, link tải có hạn',
+        states: [['Nhỏ', ''], ['Lớn', 'scale=large'], ['Quá hạn', 'scale=large&st=late'], ['Chỉ xem', 'access=read_only'], ['Trống', 'state=empty']] }
+    ] },
+    { role: 'Manager', note: 'Màn đầu: Chờ chấm. Chấm được thật trong prototype: chọn kết quả, gửi, tự sang bài kế tiếp.', items: [
+      { name: 'Chờ chấm', href: 'manager/grading.html', q: 'role=manager', built: true, desc: 'Danh sách bài chờ (cũ nhất trước) + khung chấm Đạt / Cần làm lại / Chưa đạt',
+        states: [['Nhỏ', ''], ['Lớn', 'scale=large'], ['HR toàn DN', 'role=hr&scale=large'], ['HR: chưa có người chấm', 'role=hr&scale=large&filter=unassigned'], ['Đang tải', 'state=loading'], ['Trống', 'state=empty'], ['Lỗi', 'state=error']] },
+      { name: 'Nhóm của tôi', href: 'manager/team.html', q: 'role=manager', built: true, desc: 'Thành viên trong nhóm, người cần chú ý lên đầu, bấm để xem hồ sơ',
+        states: [['Nhỏ', ''], ['Lớn (có phân trang)', 'scale=large'], ['Có quá hạn', 'view=late'], ['Đang tải', 'state=loading'], ['Trống', 'state=empty'], ['Lỗi', 'state=error']] },
+      { name: 'Hồ sơ thành viên', href: 'shared/person.html', q: 'role=manager', built: true, desc: 'Dùng chung Manager / HR / CEO: nhiệm vụ, bài nộp, giờ học',
+        states: [['Manager', ''], ['CEO chỉ đọc', 'role=ceo&from=summary'], ['Đang tải', 'state=loading'], ['Lỗi', 'state=error']] }
+    ] },
+    { role: 'CEO', note: 'Màn đầu: Tổng hợp. Chỉ đọc, xem được bài nộp từng người (có ghi nhật ký).', items: [
+      { name: 'Tổng hợp', href: 'ceo/summary.html', q: 'role=ceo', built: true, desc: 'Hoàn thành, đúng hạn, giờ học thực tế + 6 tháng; phòng ban → người → hồ sơ',
+        states: [['Nhỏ', ''], ['Lớn', 'scale=large'], ['Chọn phòng Công nghệ', 'scale=large&dept=cntt'], ['Đang tải', 'state=loading'], ['Trống', 'state=empty'], ['Lỗi khối người', 'state=error'], ['Chỉ xem', 'access=read_only']] }
+    ] },
+    { role: 'Vào cổng', note: 'Ngoài cổng doanh nghiệp. Thanh nhỏ góc dưới trái đổi trạng thái. Chuông và menu đổi doanh nghiệp có trên mọi màn trong cổng.', items: [
+      { name: 'Popup chọn không gian', href: 'entry/space-picker.html', q: 's=list', built: true, desc: 'Trên web cá nhân sau đăng nhập: Cá nhân, các DN, DN bị khoá, lời mời chờ',
+        states: [['Có DN', ''], ['Đang tải', 's=loading'], ['Lỗi tải', 's=error']] },
+      { name: 'Nhận lời mời', href: 'entry/invite.html', q: 's=ok', built: true, desc: 'Đúng email, chưa đăng nhập, sai email, hết hạn, không tìm thấy, đã nhận',
+        states: [['Đúng email', ''], ['Chưa đăng nhập', 's=login'], ['Sai email', 's=mismatch'], ['Hết hạn', 's=expired'], ['Không tìm thấy', 's=notfound'], ['Thành công', 's=done']] },
+      { name: 'Chuyển không gian', href: 'entry/handoff.html', q: 's=wait', built: true, desc: 'Trao phiên sang cổng; lỗi phiên', states: [['Đang chuyển', ''], ['Lỗi phiên', 's=error']] },
+      { name: 'Không truy cập được', href: 'entry/blocked.html', q: 's=blocked', built: true, desc: 'DN bị khoá, không còn là thành viên', states: [['DN bị khoá', ''], ['Không còn thành viên', 's=notmember']] }
+    ] },
+    { role: 'CMS (người vận hành WeUp)', note: 'Phong cách CMS hiện có: nền #F8FAFC, card viền #DDE6F0, primary #013d91, menu chọn màu cam.', items: [
+      { name: 'Doanh nghiệp', href: 'cms/orgs.html', q: 'x=1', built: true, desc: 'Danh sách, trạng thái, chỗ, vượt chỗ, lời mời lỗi; tạo DN', states: [['Danh sách', ''], ['Trống', 'state=empty'], ['Đang tải', 'state=loading']] },
+      { name: 'Chi tiết DN', href: 'cms/org.html', q: 'id=ht', built: true, desc: 'Tổng quan & bàn giao, Gói (gia hạn, đổi chỗ, chuyển người, huỷ), Nội dung gói, Import ban đầu, Nhật ký',
+        states: [['Đang hoạt động', ''], ['Chờ bàn giao', 'id=sm'], ['Gói', 'id=ht&tab=packages'], ['Nội dung gói', 'id=ht&tab=content'], ['Import ban đầu', 'id=sm&tab=import'], ['Nhật ký', 'id=ht&tab=log']] },
+      { name: 'Lời mời lỗi', href: 'cms/invites-failed.html', q: 'x=1', built: true, desc: 'Toàn hệ thống, lọc theo DN và lý do, gửi lại', states: [['Danh sách', ''], ['Trống', 'state=empty']] }
+    ] }
+  ];
+  document.getElementById('map').innerHTML = MAP.map(function (g) {
+    return '<section class="role"><h2>' + g.role + '</h2><p>' + g.note + '</p><ul class="panel rows">' + g.items.map(function (it) {
+      if (!it.built) return '<li class="row"><b class="soon">' + it.name + '</b><span class="soon">Chưa dựng · ' + it.desc + '</span><span></span></li>';
+      return '<li class="row"><a href="' + it.href + '?' + it.q + '"><b>' + it.name + '</b></a><span>' + it.desc + '</span><span class="states">' +
+        it.states.map(function (s) { return '<a href="' + it.href + '?' + it.q + (s[1] ? '&' + s[1] : '') + '">' + s[0] + '</a>'; }).join('') + '</span></li>';
+    }).join('') + '</ul></section>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

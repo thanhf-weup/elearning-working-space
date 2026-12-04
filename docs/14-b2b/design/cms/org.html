@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chi tiết doanh nghiệp · CMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/cms.css">
+</head>
+<body>
+<script src="../assets/cms-shell.js"></script>
+<script>
+(function () {
+  var C = CMS, ic = C.icon, root = C.mount('orgs');
+  var state = C.qs.get('state') || 'normal';
+
+  var id = C.qs.get('id') || 'ht', tab = C.qs.get('tab') || 'overview';
+  var o = C.ORGS.filter(function (x) { return x.id === id; })[0] || C.ORGS[0];
+  var big = o.id === 'ht';
+  var PK = big ? [
+    { id: 'vp', name: 'Gói Khối Văn phòng', ref: 'HĐ-2026-118', seats: 300, held: 312, from: '01/11/2026', to: '31/12/2027', st: ['green', 'Hiệu lực'], over: '14/11/2026', content: 9 },
+    { id: 'bh', name: 'Gói Khối Bán hàng', ref: 'HĐ-2026-119', seats: 250, held: 231, from: '01/11/2026', to: '31/03/2027', st: ['green', 'Hiệu lực'], content: 6 },
+    { id: 'ql', name: 'Gói Quản lý', ref: 'HĐ-2026-131', seats: 60, held: 48, from: '15/11/2026', to: '31/12/2027', st: ['green', 'Hiệu lực'], content: 4 },
+    { id: 'tr', name: 'Gói Dùng thử', ref: 'TT-2026-07', seats: 50, held: 0, from: '01/10/2026', to: '31/10/2026', st: ['gray', 'Hết hạn'], content: 5 }
+  ] : o.id === 'sm' ? [{ id: 'sm1', name: 'Gói Tiêu chuẩn', ref: 'HĐ-2026-140', seats: 120, held: 96, from: '01/12/2026', to: '30/11/2027', st: ['green', 'Hiệu lực'], content: 7 }]
+    : [{ id: 'tc', name: 'Gói Tiêu chuẩn', ref: 'HĐ-2026-102', seats: 50, held: 40, from: '01/07/2026', to: '30/06/2027', st: ['green', 'Hiệu lực'], content: 9 }];
+  var pending = o.status === 'pending';
+  function T(k, label, cnt) { return '<a href="?id=' + o.id + '&tab=' + k + '" aria-current="' + (tab === k ? 'page' : 'false') + '">' + label + (cnt != null ? ' <span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
+
+  function overview() {
+    var CL = pending ? [['ok', 'Thông tin doanh nghiệp đủ', 'Mã, slug, logo, người liên hệ'], ['ok', 'Có gói hiệu lực', 'Gói Tiêu chuẩn · 120 chỗ · từ 01/12/2026'], ['ok', 'Nội dung gói', '7 nội dung'],
+      ['no', 'HR đầu tiên nhận lời mời', 'Đã mời hr@saomai-minhhoa.vn lúc 04/12 10:02 · gửi lỗi'], ['ok', 'Import ban đầu', '96 người đã import, chưa gửi lời mời']]
+      : [['ok', 'Thông tin doanh nghiệp đủ', ''], ['ok', 'Có gói hiệu lực', PK.filter(function (p) { return p.st[1] === 'Hiệu lực'; }).length + ' gói'], ['ok', 'Nội dung gói', ''], ['ok', 'HR đầu tiên nhận lời mời', o.hr + ' · 18/11'], ['ok', 'Đã bàn giao', '18/11/2026 lúc 10:05 bởi Lê Ngọc (WeUp)']];
+    var ready = CL.every(function (c) { return c[0] === 'ok'; });
+    var check = '<ul class="checklist">' + CL.map(function (c) { return '<li class="' + c[0] + '"><span class="mk">' + (c[0] === 'ok' ? ic('check') : '') + '</span><span><b>' + c[1] + '</b><small>' + c[2] + '</small></span>' +
+      (c[0] === 'no' ? '<button class="cbtn" type="button" data-toast="Đã gửi lại lời mời HR đầu tiên">Gửi lại</button>' : '<span></span>') + '</li>'; }).join('') + '</ul>';
+    var hand = pending ? '<section class="cm-card"><div class="cm-card-h"><h2>Bàn giao & gửi lời mời</h2></div><div class="cm-card-b" style="display:grid;gap:12px">' +
+      '<p>Khi bàn giao: doanh nghiệp chuyển sang <b>Hoạt động</b>, 96 người đã import nhận lời mời (link 14 ngày), nhân viên vào học được.</p>' +
+      (ready ? '' : '<div class="calert warn" style="margin:0">' + ic('alert') + '<span>Chưa bàn giao được: HR đầu tiên chưa nhận lời mời.</span></div>') +
+      '<div><button class="cbtn pri" type="button"' + (ready ? '' : ' disabled') + ' data-toast="Đã bàn giao, đang gửi 96 lời mời">' + ic('send') + 'Bàn giao & gửi 96 lời mời</button></div></div></section>'
+      : '<section class="cm-card"><div class="cm-card-h"><h2>Nhật ký gần đây</h2><a class="cbtn link" href="?id=' + o.id + '&tab=log">Xem tất cả</a></div><div class="cm-card-b">' + logList(3) + '</div></section>';
+    return (big ? '<div class="calert err">' + ic('alert') + '<span><b>Gói Khối Văn phòng vượt 12 chỗ</b> từ 14/11/2026. Sau 30 ngày (13/12/2026) gói ngừng cấp quyền học tới khi hết vượt. HR đã được nhắc. <a href="?id=ht&tab=packages">Xem gói</a></span></div>' : '') +
+      '<div class="two-col"><div class="stack"><section class="cm-card"><div class="cm-card-h"><h2>Thông tin</h2><button class="cbtn" type="button" data-toast="Sửa thông tin doanh nghiệp">Sửa</button></div><div class="cm-card-b"><dl class="kv">' +
+      '<dt>Tên</dt><dd>' + o.name + '</dd><dt>Mã / slug</dt><dd>' + o.code + ' · b2b.weupbook.com/o/' + o.slug + '</dd><dt>Trạng thái</dt><dd><span class="ctag ' + C.ST[o.status][0] + '">' + C.ST[o.status][1] + '</span></dd>' +
+      '<dt>Logo</dt><dd><span class="org-cell"><span class="lg">' + o.short + '</span><span style="color:var(--cm-muted)">Hiện cao 24px cạnh logo WeUp</span></span></dd><dt>HR</dt><dd>' + o.hr + '</dd><dt>Chỗ</dt><dd>' + o.held + ' / ' + o.bought + ' trên ' + o.pk + ' gói hiệu lực</dd></dl></div></section>' + hand + '</div>' +
+      '<div class="stack"><section class="cm-card"><div class="cm-card-h"><h2>' + (pending ? 'Điều kiện bàn giao' : 'Bàn giao') + '</h2></div><div class="cm-card-b">' + check + '</div></section>' +
+      '<section class="cm-card"><div class="cm-card-h"><h2>Thao tác</h2></div><div class="cm-card-b" style="display:flex;gap:8px;flex-wrap:wrap">' +
+      (pending ? '<button class="cbtn" type="button" data-open="dr-hr">Mời HR đầu tiên</button>' : '') +
+      '<button class="cbtn" type="button" data-toast="Tạm ngưng: người học bị chặn ngay, HR/CEO chỉ xem">Tạm ngưng doanh nghiệp</button><button class="cbtn danger" type="button" data-toast="Lưu trữ: không mở lại được, giữ dữ liệu theo chính sách">Lưu trữ</button></div></section></div></div>';
+  }
+  function packages() {
+    var rows = PK.map(function (p) {
+      var over = p.held > p.seats;
+      return '<tr><td><b style="color:var(--cm-ink);font-weight:500">' + p.name + '</b><div style="color:var(--cm-muted);font-size:12px">' + p.ref + ' · ' + p.content + ' nội dung</div></td><td><span class="ctag ' + p.st[0] + '">' + p.st[1] + '</span>' + (over ? ' <span class="ctag red">Vượt ' + (p.held - p.seats) + ' từ ' + p.over + '</span>' : '') + '</td>' +
+        '<td><div style="display:grid;gap:4px"><span>' + p.held + ' / ' + p.seats + '</span><span class="seatbar"><span class="' + (over ? 'over' : '') + '" style="width:' + Math.min(100, p.held / p.seats * 100) + '%"></span></span></div></td>' +
+        '<td>' + p.from + ' – ' + p.to + '</td><td class="r"><span class="row-acts">' + (p.st[1] === 'Hết hạn' ? '<button class="cbtn link" type="button" data-toast="Lịch sử thay đổi gói (org_package_events)">Lịch sử</button>'
+          : '<button class="cbtn link" type="button" data-open="dr-pkg">Gia hạn / đổi chỗ</button><button class="cbtn link" type="button" data-open="dr-move">Chuyển người</button><button class="cbtn link" type="button" data-open="dr-cancel" style="color:#cf1322">Huỷ gói</button>') + '</span></td></tr>';
+    }).join('');
+    return '<section class="cm-card"><div class="cm-card-h"><h2>Gói (' + PK.length + ')</h2><button class="cbtn pri" type="button" data-open="dr-pkg">' + ic('plus') + 'Thêm gói</button></div>' +
+      '<div class="table-scroll"><table class="ctable"><thead><tr><th>Gói</th><th>Trạng thái</th><th>Chỗ đang giữ / mua</th><th>Hiệu lực</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div style="padding:12px 16px;color:var(--cm-muted)">Mỗi gói có nhóm người riêng. Gói mới không tự nhận người: dùng "Chuyển người" để chuyển từ gói cũ. Giảm số chỗ dưới số đang giữ sẽ bật cờ vượt chỗ, không tự thu hồi.</div></section>';
+  }
+  function content() {
+    var items = [['Nhận diện email lừa đảo', 'Khoá video', 581], ['Mật khẩu mạnh và xác thực hai lớp', 'Khoá video', 581], ['Sổ tay an toàn dữ liệu cho nhân viên văn phòng', 'Sách điện tử', 581], ['Bảo mật khi làm việc từ xa', 'Sách nói', 312],
+      ['Viết email chuyên nghiệp', 'Khoá video', 312], ['Giao tiếp rõ ràng nơi công sở', 'Sách điện tử', 0], ['Quản lý thời gian cho người bận rộn', 'Sách điện tử', 307], ['Quy định phòng cháy chữa cháy tại văn phòng', 'Khoá video', 581], ['Tư duy phản biện trong công việc', 'Sách nói', 48]];
+    var rows = items.map(function (x) {
+      return '<tr><td style="color:var(--cm-ink);font-weight:500">' + x[0] + '</td><td>' + x[1] + '</td><td class="r">' + (x[2] ? x[2] + ' người' : '—') + '</td><td class="r"><button class="cbtn link" type="button" data-open="dr-rm" style="color:#cf1322">Gỡ</button></td></tr>';
+    }).join('');
+    return '<section class="cm-card"><div class="cm-card-h"><h2>Nội dung gói</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><select class="cfield" aria-label="Chọn gói">' + PK.filter(function (p) { return p.st[1] !== 'Hết hạn'; }).map(function (p) { return '<option>' + p.name + '</option>'; }).join('') + '</select>' +
+      '<button class="cbtn pri" type="button" data-toast="Chọn nội dung từ thư viện WeUp (sách, khoá học, sách nói, podcast)">' + ic('plus') + 'Thêm nội dung</button></div></div>' +
+      '<div class="table-scroll"><table class="ctable"><thead><tr><th>Nội dung</th><th>Loại</th><th class="r">Đang có trong nhiệm vụ</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
+  }
+  function imports() {
+    return '<div class="two-col"><section class="cm-card"><div class="cm-card-h"><h2>Import ban đầu</h2></div><div class="cm-card-b cform">' +
+      '<p>Cùng quy trình với tab Import của HR trên cổng. Người được import ở trạng thái <b>Chưa gửi mời</b>; lời mời gửi khi bàn giao.</p>' +
+      '<div><label class="l" for="ip">Gắn vào gói</label><select class="cfield" id="ip" style="width:100%">' + PK.filter(function (p) { return p.st[1] !== 'Hết hạn'; }).map(function (p) { return '<option>' + p.name + ' (còn ' + Math.max(0, p.seats - p.held) + ' chỗ)</option>'; }).join('') + '<option>Theo cột goi trong file</option></select></div>' +
+      '<div class="drop">' + ic('upload') + '<b>Kéo file vào đây</b><button class="cbtn" type="button" data-toast="Đang kiểm tra file… xem trước theo gói giống màn HR">Chọn file</button><span class="help">.csv (UTF-8) hoặc .xlsx · tối đa 2 MB · tối đa 1.000 dòng</span></div>' +
+      '<p><a href="#" data-toast="Tải file mẫu">' + ic('download') + ' Tải file mẫu</a></p></div></section>' +
+      '<section class="cm-card"><div class="cm-card-h"><h2>Lần import</h2></div><div class="table-scroll"><table class="ctable"><thead><tr><th>File</th><th>Lúc</th><th>Kết quả</th></tr></thead><tbody>' +
+      (big ? '<tr><td>nhan-su-dot-1.xlsx</td><td>18/11 10:05</td><td>Thêm 389 · 0 lỗi</td></tr><tr><td>nhan-su-dot-2.xlsx (HR)</td><td>03/12 15:20</td><td>Thêm 211 · <span style="color:#cf1322">17 lỗi</span></td></tr>'
+        : '<tr><td>nhan-vien-ban-dau.xlsx</td><td>25/11 09:30</td><td>Thêm ' + o.held + ' · 0 lỗi</td></tr>') + '</tbody></table></div></section></div>';
+  }
+  function logList(n) {
+    var L = [['04/12 08:00', 'Hệ thống', 'Gửi nhắc vượt chỗ (còn 9 ngày) cho HR'], ['03/12 15:20', 'Phạm Minh Châu (HR)', 'Import nhan-su-dot-2.xlsx: thêm 211, lỗi 17'], ['20/11 14:30', 'Lê Ngọc (WeUp)', 'Giảm Gói Khối Văn phòng 320 → 300 chỗ · lý do: phụ lục HĐ-2026-118'],
+      ['18/11 10:05', 'Lê Ngọc (WeUp)', 'Bàn giao & gửi 389 lời mời'], ['16/11 09:12', 'Lê Ngọc (WeUp)', 'Thêm Gói Quản lý (60 chỗ)']];
+    return '<ul class="checklist">' + L.slice(0, n).map(function (l) { return '<li style="grid-template-columns:110px minmax(0,1fr)"><span style="color:var(--cm-muted)">' + l[0] + '</span><span><b>' + l[2] + '</b><small>' + l[1] + '</small></span></li>'; }).join('') + '</ul>';
+  }
+  function log() { return '<section class="cm-card"><div class="cm-card-h"><h2>Nhật ký thao tác</h2><button class="cbtn" type="button" data-toast="Xuất nhật ký CSV">' + ic('download') + 'Xuất</button></div><div class="cm-card-b">' + logList(5) + '</div></section>'; }
+
+  var drawers =
+    '<div class="cdrawer" id="dr-pkg" role="dialog" aria-modal="true" aria-labelledby="dp-t"><div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="dp-t">Gia hạn / đổi số chỗ</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb cform">' +
+    '<div><label class="l" for="p1">Gói</label><select class="cfield" id="p1" style="width:100%">' + PK.map(function (p) { return '<option>' + p.name + '</option>'; }).join('') + '</select></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label class="l" for="p2">Số chỗ đã mua</label><input class="cfield" id="p2" type="number" value="300" style="width:100%"><p class="h">Đang giữ 312. Giảm dưới số này bật cờ vượt chỗ.</p></div><div><label class="l" for="p3">Hiệu lực tới</label><input class="cfield" id="p3" type="date" value="2027-12-31" style="width:100%"></div></div>' +
+    '<div><label class="l" for="p4">Mã xác nhận / phụ lục hợp đồng</label><input class="cfield" id="p4" style="width:100%"></div><div><label class="l" for="p5">Lý do</label><textarea class="cfield" id="p5" style="width:100%;height:80px;padding:8px 11px"></textarea><p class="h">Lưu trước–sau vào lịch sử gói.</p></div></div>' +
+    '<div class="pf"><button class="cbtn" type="button" data-close>Huỷ</button><button class="cbtn pri" type="button" data-close data-toast="Đã lưu, ghi lịch sử gói">Lưu</button></div></div></div>' +
+    '<div class="cdrawer" id="dr-move" role="dialog" aria-modal="true" aria-labelledby="dm-t"><div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="dm-t">Chuyển người sang gói khác</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb cform">' +
+    '<div><label class="l" for="m1">Từ gói</label><select class="cfield" id="m1" style="width:100%"><option>Gói Khối Văn phòng (312 người)</option></select></div><div><label class="l" for="m2">Sang gói</label><select class="cfield" id="m2" style="width:100%"><option>Gói Quản lý (còn 12 chỗ)</option><option>Gói Khối Bán hàng (còn 19 chỗ)</option></select></div>' +
+    '<fieldset style="border:0;padding:0;margin:0"><legend class="l">Người được chuyển</legend><label style="display:flex;gap:8px;padding:4px 0"><input type="radio" name="mv" checked> Chọn từ danh sách (12 người đã chọn)</label><label style="display:flex;gap:8px;padding:4px 0"><input type="radio" name="mv"> Tất cả người trong gói</label></fieldset>' +
+    '<div class="calert warn" style="margin:0">' + ic('alert') + '<span>Chỉ chuyển chỗ. Tiến độ, bài nộp, kết quả vẫn giữ theo người. Người mất quyền với nội dung không có ở gói mới.</span></div></div>' +
+    '<div class="pf"><button class="cbtn" type="button" data-close>Huỷ</button><button class="cbtn pri" type="button" data-close data-toast="Đã chuyển 12 người. Gói Khối Văn phòng hết vượt chỗ.">Chuyển 12 người</button></div></div></div>' +
+    '<div class="cdrawer" id="dr-cancel" role="dialog" aria-modal="true" aria-labelledby="dc-t"><div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="dc-t">Huỷ gói</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb cform">' +
+    '<div><label class="l" for="c1">Ngày hiệu lực</label><input class="cfield" id="c1" type="date" style="width:100%"><p class="h">Từ ngày này người trong gói không học được nội dung của gói, kể cả phiên đang mở. HR/CEO vẫn xem báo cáo.</p></div>' +
+    '<div><label class="l" for="c2">Mã xác nhận ngoài hệ thống</label><input class="cfield" id="c2" style="width:100%"></div><div><label class="l" for="c3">Lý do</label><textarea class="cfield" id="c3" style="width:100%;height:80px;padding:8px 11px"></textarea></div></div>' +
+    '<div class="pf"><button class="cbtn" type="button" data-close>Không huỷ</button><button class="cbtn pri" type="button" data-close data-toast="Đã đặt lịch huỷ gói theo ngày hiệu lực" style="background:#cf1322;border-color:#cf1322">Huỷ gói</button></div></div></div>' +
+    '<div class="cdrawer" id="dr-rm" role="dialog" aria-modal="true" aria-labelledby="dr-t"><div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="dr-t">Gỡ nội dung khỏi gói?</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb cform">' +
+    '<div class="calert err" style="margin:0">' + ic('alert') + '<span><b>Ảnh hưởng: 312 người, 312 nhiệm vụ, 2 chương trình.</b> Người không còn nội dung này ở gói khác sẽ bị chặn học tiếp; tiến độ giữ nguyên; nhiệm vụ chuyển sang "Ngừng cấp nội dung" và không tính vào tỉ lệ hoàn thành.</span></div></div>' +
+    '<div class="pf"><button class="cbtn" type="button" data-close>Giữ lại</button><button class="cbtn pri" type="button" data-close data-toast="Đã gỡ nội dung" style="background:#cf1322;border-color:#cf1322">Gỡ nội dung</button></div></div></div>' +
+    '<div class="cdrawer" id="dr-hr" role="dialog" aria-modal="true" aria-labelledby="dh-t"><div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="dh-t">Mời HR đầu tiên</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb cform">' +
+    '<div><label class="l" for="h1">Email HR</label><input class="cfield" id="h1" type="email" style="width:100%"></div><div><label class="l" for="h2">Họ tên</label><input class="cfield" id="h2" style="width:100%"></div>' +
+    '<p class="h">HR vào cổng ở chế độ Đang thiết lập để chuẩn bị phòng ban, nhân sự, chương trình trước khi bàn giao.</p></div>' +
+    '<div class="pf"><button class="cbtn" type="button" data-close>Huỷ</button><button class="cbtn pri" type="button" data-close data-toast="Đã gửi lời mời HR">Gửi lời mời</button></div></div></div>';
+
+  var body = tab === 'packages' ? packages() : tab === 'content' ? content() : tab === 'import' ? imports() : tab === 'log' ? log() : overview();
+  root.innerHTML = '<nav class="cms-crumbs" aria-label="Đường dẫn"><a href="orgs.html">Doanh nghiệp</a>' + ic('right') + '<span>' + o.name + '</span></nav>' +
+    '<div class="cms-top"><div style="display:flex;gap:12px;align-items:center"><span class="org-cell"><span class="lg" style="width:40px;height:40px">' + o.short + '</span></span><div><h1 class="cms-title">' + o.name + '</h1><p class="cms-sub">' + o.code + ' · <span class="ctag ' + C.ST[o.status][0] + '">' + C.ST[o.status][1] + '</span></p></div></div>' +
+    '</div>' +
+    '<nav class="ctabs" aria-label="Doanh nghiệp">' + T('overview', pending ? 'Tổng quan & bàn giao' : 'Tổng quan') + T('packages', 'Gói', PK.length) + T('content', 'Nội dung gói') + T('import', 'Import ban đầu') + T('log', 'Nhật ký') + '</nav>' + body + drawers;
+})();
+</script>
+</body>
+</html>

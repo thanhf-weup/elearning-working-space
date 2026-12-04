@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doanh nghiệp · CMS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/cms.css">
+</head>
+<body>
+<script src="../assets/cms-shell.js"></script>
+<script>
+(function () {
+  var C = CMS, ic = C.icon, root = C.mount('orgs');
+  var state = C.qs.get('state') || 'normal';
+
+  var list = C.ORGS;
+  function tags(o) {
+    var t = [];
+    if (o.over) t.push('<span class="ctag red">' + ic('alert') + 'Vượt chỗ</span>');
+    if (o.fails) t.push('<span class="ctag orange">' + o.fails + ' lời mời lỗi</span>');
+    if (o.status === 'pending') t.push('<span class="ctag blue">Chờ bàn giao</span>');
+    return t.join(' ') || '<span style="color:var(--cm-muted)">—</span>';
+  }
+  var rows = list.map(function (o) {
+    var pct = o.bought ? Math.min(100, o.held / o.bought * 100) : 0;
+    return '<tr><td><a href="org.html?id=' + o.id + '" style="text-decoration:none"><span class="org-cell"><span class="lg">' + o.short + '</span><span><b>' + o.name + '</b><small>' + o.code + ' · /o/' + o.slug + '</small></span></span></a></td>' +
+      '<td><span class="ctag ' + C.ST[o.status][0] + '">' + C.ST[o.status][1] + '</span></td><td class="r">' + o.pk + '</td>' +
+      '<td><div style="display:grid;gap:4px"><span>' + o.held + ' / ' + o.bought + '</span><span class="seatbar"><span class="' + (o.over ? 'over' : '') + '" style="width:' + pct + '%"></span></span></div></td>' +
+      '<td>' + tags(o) + '</td><td>' + o.hr + '</td><td>' + o.upd + '</td><td class="r"><a class="cbtn link" href="org.html?id=' + o.id + '">Xem</a></td></tr>';
+  }).join('');
+  var body = state === 'empty' ? '<div class="cm-card-b" style="text-align:center;padding:48px 16px"><p style="color:var(--cm-ink);font-weight:500">Chưa có doanh nghiệp nào</p><p style="color:var(--cm-muted);margin:4px 0 16px">Tạo doanh nghiệp khi hợp đồng đã được xác nhận ngoài hệ thống.</p><button class="cbtn pri" type="button" data-open="dr-new">' + ic('plus') + 'Tạo doanh nghiệp</button></div>'
+    : state === 'loading' ? '<div class="cm-card-b" style="display:grid;gap:12px" aria-busy="true">' + [1, 2, 3, 4].map(function () { return '<div class="skel" style="height:40px"></div>'; }).join('') + '</div>'
+    : '<div class="table-scroll"><table class="ctable"><thead><tr><th>Doanh nghiệp</th><th>Trạng thái</th><th class="r">Gói hiệu lực</th><th>Chỗ đang giữ / mua</th><th>Cần chú ý</th><th>HR đầu tiên</th><th>Cập nhật</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  root.innerHTML = '<div class="cms-top"><div><h1 class="cms-title">Doanh nghiệp</h1><p class="cms-sub">Doanh nghiệp dùng WeUp for Business. Mua bán, gia hạn diễn ra ngoài hệ thống; CMS ghi nhận và bàn giao.</p></div>' +
+    '<button class="cbtn pri" type="button" data-open="dr-new">' + ic('plus') + 'Tạo doanh nghiệp</button></div>' +
+    (state === 'empty' ? '' : '<div class="tiles"><div class="tile"><span>Đang hoạt động</span><b>3</b></div><div class="tile"><span>Đang thiết lập</span><b>1</b></div><div class="tile bad"><span>Gói vượt chỗ</span><b>1</b></div><div class="tile bad"><span>Lời mời lỗi</span><b>17</b></div></div>') +
+    '<section class="cm-card"><div class="cm-card-h"><h2>Danh sách</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><input class="cfield" type="search" placeholder="Tìm tên, mã" aria-label="Tìm doanh nghiệp" style="width:220px"><select class="cfield" aria-label="Trạng thái"><option>Mọi trạng thái</option><option>Hoạt động</option><option>Đang thiết lập</option><option>Tạm ngưng</option><option>Lưu trữ</option></select></div></div>' + body + '</section>' +
+    '<div class="cdrawer" id="dr-new" role="dialog" aria-modal="true" aria-labelledby="dn-t"><div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="dn-t">Tạo doanh nghiệp</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb"><div class="cform">' +
+    '<div><label class="l" for="n1">Tên doanh nghiệp</label><input class="cfield" id="n1" style="width:100%"></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div><label class="l" for="n2">Mã</label><input class="cfield" id="n2" style="width:100%" placeholder="VD: MH-SM"></div><div><label class="l" for="n3">Slug</label><input class="cfield" id="n3" style="width:100%" placeholder="sao-mai"><p class="h">Đường dẫn b2b.weupbook.com/o/slug</p></div></div>' +
+    '<div><label class="l" for="n4">Logo (tuỳ chọn)</label><input class="cfield" id="n4" type="file" accept="image/png,image/svg+xml" style="width:100%;padding-top:4px"><p class="h">Hiện cao 24px cạnh logo WeUp. PNG hoặc SVG.</p></div>' +
+    '<div><label class="l" for="n5">Người liên hệ phía doanh nghiệp</label><input class="cfield" id="n5" style="width:100%" placeholder="Tên, email"></div>' +
+    '<p class="h">Doanh nghiệp tạo ở trạng thái Đang thiết lập. Bước tiếp theo: thêm gói, nội dung, mời HR đầu tiên.</p></div></div>' +
+    '<div class="pf"><button class="cbtn" type="button" data-close>Huỷ</button><button class="cbtn pri" type="button" data-close data-toast="Đã tạo doanh nghiệp (Đang thiết lập)">Tạo</button></div></div></div>';
+})();
+</script>
+</body>
+</html>

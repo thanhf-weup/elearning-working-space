@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chương trình · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .pg-name { color: var(--c-ink); font-weight: 600; text-decoration: none; }
+  .pg-name:hover { color: var(--c-primary); text-decoration: underline; }
+  .acts { display: flex; gap: 4px; justify-content: flex-end; }
+  .cards { display: none; list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 1023px) { .pg-table th:nth-child(5), .pg-table td:nth-child(5) { display: none; } }
+  @media (max-width: 767px) {
+    .table-wrap { display: none; }
+    .cards { display: block; }
+    .card { padding: 14px 16px; display: grid; gap: 6px; }
+    .card + .card { border-top: 1px solid var(--c-border-soft); }
+    .card .acts { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, n = D.n;
+  var shell = B.mount({ page: 'programs', defaultRole: 'hr' });
+  var root = shell.root;
+  var ro = P.access === 'read_only', setup = P.access === 'setup_only';
+  var list = D.programList;
+
+  function ver(p) {
+    if (!p.version) return '<span class="tag tag-muted">Nháp, chưa phát hành</span>';
+    return '<span class="num" style="color:var(--c-ink)">Phiên bản ' + p.version + '</span>' + (p.draft ? ' <span class="tag tag-soon">Có thay đổi chưa phát hành</span>' : '');
+  }
+  function acts(p) {
+    var edit = B.link('programEdit', ro ? 'Xem' : 'Soạn', 'btn btn-link', { id: p.id });
+    var give = !ro && !setup && p.version ? B.link('assignNew', 'Giao học', 'btn btn-link', { program: p.id }) : '';
+    return '<span class="acts">' + edit + give + '</span>';
+  }
+  function render() {
+    var head = '<div class="page-head"><div><h1 class="page-title">Chương trình</h1><p class="page-sub">' + list.length + ' chương trình · nội dung lấy từ các gói của doanh nghiệp</p></div>' +
+      (ro ? '' : B.link('programEdit', ic('plus', 'icon-sm') + 'Tạo chương trình', 'btn btn-primary', { id: 'new' })) + '</div>';
+    if (P.state === 'loading') return head + '<div class="panel" style="padding:20px;display:grid;gap:12px" aria-busy="true">' + [1, 2, 3].map(function () { return '<div class="skel" style="height:40px"></div>'; }).join('') + '</div>';
+    if (P.state === 'error') return head + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được danh sách chương trình.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    if (P.state === 'empty') return head + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Chưa có chương trình nào. Chương trình là danh sách bài học theo thứ tự khuyến nghị, có thể kèm quiz và bài tập, dùng để giao cho nhân viên.</p>' +
+      (ro ? '' : B.link('programEdit', ic('plus', 'icon-sm') + 'Tạo chương trình đầu tiên', 'btn btn-primary', { id: 'new' })) + '</section>';
+    var rows = list.map(function (p) {
+      return '<tr><td>' + B.link('programEdit', p.name, 'pg-name', { id: p.id }) + '</td><td class="r num">' + p.items + '</td><td>' + ver(p) + '</td>' +
+        '<td class="r num">' + (p.assigned ? n(p.assigned) + ' người' : '—') + '</td><td class="num">' + p.updated + '</td><td class="r">' + acts(p) + '</td></tr>';
+    }).join('');
+    var cards = list.map(function (p) {
+      return '<li class="card">' + B.link('programEdit', p.name, 'pg-name', { id: p.id }) + '<span>' + ver(p) + '</span><span class="meta num">' + p.items + ' nội dung · ' + (p.assigned ? n(p.assigned) + ' người đang được giao' : 'chưa giao') + '</span>' + acts(p) + '</li>';
+    }).join('');
+    return head + '<section class="panel"><div class="table-wrap"><table class="table pg-table"><thead><tr><th>Chương trình</th><th class="r">Nội dung</th><th>Phiên bản</th><th class="r">Đang giao cho</th><th>Cập nhật</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div><ul class="cards">' + cards + '</ul></section>' +
+      '<p class="help" style="margin-top:12px">Người đã được giao học theo phiên bản lúc giao. Sửa chương trình rồi phát hành phiên bản mới không thay đổi các đợt giao cũ.</p>';
+  }
+  root.innerHTML = render();
+})();
+</script>
+</body>
+</html>

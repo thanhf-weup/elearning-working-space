@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tạo đợt giao · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .an-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 400px); gap: var(--s-lg); align-items: start; }
+  .sec { padding: 20px 24px 24px; display: grid; gap: 14px; }
+  .sec + .sec { border-top: 1px solid var(--c-border-soft); }
+  .sec h2 { font-size: var(--fs-title-sm); line-height: var(--lh-title-sm); color: var(--c-ink); display: flex; gap: 10px; align-items: center; }
+  .sec h2 .num-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--c-primary-tint); color: var(--c-primary); display: grid; place-items: center; font-size: var(--fs-label); }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--c-border); border-radius: var(--r-item); cursor: pointer; }
+  .opt:has(input:checked) { border-color: var(--c-primary); background: var(--c-primary-tint); box-shadow: inset 0 0 0 1px var(--c-primary); }
+  .opt input { width: 18px; height: 18px; accent-color: var(--c-primary); }
+  .opt b { color: var(--c-ink); font-weight: 600; display: block; }
+  .dept-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+  .dept-grid .opt { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .due { display: grid; gap: 10px; }
+  .due-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .due-row .field { width: 180px; }
+  .picked { display: flex; gap: 8px; flex-wrap: wrap; }
+  .picked span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 6px 4px 10px; border-radius: var(--r-pill); background: var(--c-primary-tint); color: var(--c-ink); }
+  .picked button { border: 0; background: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--c-body); }
+
+  .sum { position: sticky; top: calc(var(--header-h) + 16px); padding: 20px; display: grid; gap: 16px; }
+  .sum h2 { font-size: var(--fs-title-sm); color: var(--c-ink); }
+  .sum-prog { color: var(--c-ink); font-weight: 600; }
+  .sum-n { display: grid; gap: 2px; }
+  .sum-n b { font-size: 28px; line-height: 36px; color: var(--c-ink); font-weight: 700; }
+  .skip { border: 1px solid var(--c-border-soft); border-radius: var(--r-item); }
+  .skip summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; justify-content: space-between; gap: 8px; align-items: center; color: var(--c-ink); font-weight: 500; }
+  .skip summary::-webkit-details-marker { display: none; }
+  .skip[open] summary .icon { transform: rotate(90deg); }
+  .skip ul { list-style: none; margin: 0; padding: 0 14px 12px; display: grid; gap: 10px; }
+  .skip li b { color: var(--c-ink); font-weight: 500; display: block; }
+  .skip li span { font-size: var(--fs-label); color: var(--c-body); }
+  .sum-line { display: flex; justify-content: space-between; gap: 12px; color: var(--c-body); }
+  .sum-line b { color: var(--c-ink); font-weight: 500; text-align: right; }
+  .sum .btn-lg { width: 100%; }
+  .sum .progress { height: 8px; border-radius: 4px; background: var(--c-surface-layout); overflow: hidden; }
+  .sum .progress span { display: block; height: 100%; width: 0; background: var(--c-primary); transition: width 0.2s linear; }
+  @media (max-width: 1023px) {
+    .an-grid { grid-template-columns: minmax(0, 1fr); }
+    .sum { position: static; }
+  }
+  @media (max-width: 767px) { .sec { padding: 16px; } }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, n = D.n;
+  var shell = B.mount({ page: 'assignNew', defaultRole: 'hr', navActive: 'assign' });
+  var root = shell.root;
+
+  /* Gói chứa nội dung của từng chương trình (người không giữ chỗ ở các gói này bị bỏ qua). */
+  var PROG_PKGS = D.big ? { p1: ['vp', 'bh', 'ql'], p2: ['vp', 'ql'], p3: ['vp', 'bh'], p4: ['vp'], p5: ['vp', 'bh', 'ql'] } : { p2: ['tc'], p3: ['tc'], p5: ['tc'] };
+  var published = D.programList.filter(function (p) { return p.version > 0; });
+  var st = {
+    prog: B.qs.get('program') && PROG_PKGS[B.qs.get('program')] ? B.qs.get('program') : 'p5',
+    mode: 'dept',
+    depts: [D.big ? 'kd-nam' : 'kd'],
+    people: D.people.filter(function (p) { return p.status === 'active'; }).slice(3, 6).map(function (p) { return p.id; }),
+    dueMode: 'days', dueDate: '2026-12-31', dueDays: 30, credit: false,
+    phase: 'edit', done: 0
+  };
+
+  function compute() {
+    var pool = st.mode === 'dept' ? D.people.filter(function (p) { return st.depts.indexOf(p.dept) >= 0 && p.status !== 'imported'; })
+      : D.people.filter(function (p) { return st.people.indexOf(p.id) >= 0; });
+    var pk = PROG_PKGS[st.prog] || [];
+    var noSeat = [], dup = [], ok = [];
+    pool.forEach(function (p, i) {
+      if (!p.packages.some(function (x) { return pk.indexOf(x) >= 0; })) noSeat.push(p);
+      else if (i % 23 === 4) dup.push(p); /* minh hoạ: đã có nhiệm vụ cùng chương trình */
+      else ok.push(p);
+    });
+    return { pool: pool, ok: ok, noSeat: noSeat, dup: dup, pk: pk };
+  }
+
+  function secProgram() {
+    return '<section class="sec" aria-labelledby="s1"><h2 id="s1"><span class="num-dot num">1</span>Chương trình</h2><div class="opts">' + published.map(function (p) {
+      var pk = PROG_PKGS[p.id] || [];
+      return '<label class="opt"><input type="radio" name="prog" value="' + p.id + '"' + (st.prog === p.id ? ' checked' : '') + '><span><b>' + p.name + '</b><span class="meta">Phiên bản ' + p.version + ' · ' + p.items + ' nội dung · thuộc ' + pk.map(D.pkgName).join(', ') + '</span></span>' +
+        (p.draft ? '<span class="tag tag-soon">Có bản nháp mới</span>' : '') + '</label>';
+    }).join('') + '</div><p class="help">Đợt giao dùng phiên bản đã phát hành. Bản nháp đang sửa không ảnh hưởng đợt này.</p></section>';
+  }
+  function secPeople() {
+    var seg = '<div class="seg" role="group" aria-label="Cách chọn người nhận"><button type="button" data-mode="dept" aria-pressed="' + (st.mode === 'dept') + '">Theo phòng ban</button><button type="button" data-mode="people" aria-pressed="' + (st.mode === 'people') + '">Chọn từng người</button></div>';
+    var body;
+    if (st.mode === 'dept') {
+      body = '<div class="dept-grid">' + D.depts.map(function (d) {
+        return '<label class="opt"><input type="checkbox" value="' + d.id + '" data-dept' + (st.depts.indexOf(d.id) >= 0 ? ' checked' : '') + '><span><b>' + d.name + '</b></span><span class="meta num">' + d.size + ' người</span></label>';
+      }).join('') + '</div><p class="help">Người nhận chốt tại thời điểm giao. Người vào phòng ban sau đó hiện ở mục "Chưa được giao" để bạn giao bổ sung.</p>';
+    } else {
+      var picked = st.people.map(function (id) { var p = D.person(id); return '<span>' + p.name + '<button type="button" aria-label="Bỏ ' + p.name + '" data-unpick="' + id + '">' + ic('x', 'icon-sm') + '</button></span>'; }).join('');
+      body = '<label class="search-box"><span class="sr-only">Tìm người</span>' + ic('search', 'icon-sm') + '<input class="field" type="search" placeholder="Tìm theo tên hoặc email, Enter để thêm" data-find></label><div class="picked">' + picked + '</div>';
+    }
+    return '<section class="sec" aria-labelledby="s2"><h2 id="s2"><span class="num-dot num">2</span>Người nhận</h2>' + seg + body + '</section>';
+  }
+  function secDue() {
+    return '<section class="sec" aria-labelledby="s3"><h2 id="s3"><span class="num-dot num">3</span>Hạn hoàn thành</h2><div class="due">' +
+      '<label class="due-row"><input type="radio" name="due" value="days"' + (st.dueMode === 'days' ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--c-primary)"><span style="color:var(--c-ink)">Số ngày kể từ lúc giao</span><input class="field num" type="number" min="1" value="' + st.dueDays + '" data-days aria-label="Số ngày"><span class="meta">ngày</span></label>' +
+      '<label class="due-row"><input type="radio" name="due" value="date"' + (st.dueMode === 'date' ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--c-primary)"><span style="color:var(--c-ink)">Ngày cố định</span><input class="field num" type="date" value="' + st.dueDate + '" data-date aria-label="Ngày hạn"></label>' +
+      '</div><p class="help">Quá hạn vẫn học được, chỉ bị đánh dấu quá hạn. Người nhận được nhắc 7 ngày và 1 ngày trước hạn. Đổi hạn theo từng người sau khi giao, có lưu lịch sử.</p></section>';
+  }
+  function secOpts() {
+    return '<section class="sec" aria-labelledby="s4"><h2 id="s4"><span class="num-dot num">4</span>Tuỳ chọn</h2>' +
+      '<label class="check"><input type="checkbox" data-credit' + (st.credit ? ' checked' : '') + '><span>Cho công nhận kết quả cũ<small>Người đã học nội dung trước ngày giao tự bấm "Dùng kết quả đã có". Quiz và bài tập vẫn làm mới.</small></span></label>' +
+      '<p class="help" style="display:flex;gap:6px;align-items:center">' + ic('bell', 'icon-sm') + 'Người nhận được email và thông báo trong cổng khi bạn giao.</p></section>';
+  }
+  function summary() {
+    var c = compute(), prog = D.programList.filter(function (p) { return p.id === st.prog; })[0];
+    var skipN = c.noSeat.length + c.dup.length;
+    var due = st.dueMode === 'days' ? st.dueDays + ' ngày kể từ lúc giao' : st.dueDate.split('-').reverse().join('/');
+    function names(list) { return list.slice(0, 4).map(function (p) { return p.name; }).join(', ') + (list.length > 4 ? ' và ' + (list.length - 4) + ' người khác' : ''); }
+    var skip = skipN ? '<details class="skip"><summary><span>Bỏ qua <b class="num" style="color:var(--c-error-deep)">' + skipN + '</b> người</span>' + ic('chevronRight', 'icon-sm') + '</summary><ul>' +
+      (c.noSeat.length ? '<li><b>Không có chỗ trong gói chứa nội dung (' + c.noSeat.length + ')</b><span>' + names(c.noSeat) + '. Gắn gói ở Nhân sự rồi giao bổ sung.</span></li>' : '') +
+      (c.dup.length ? '<li><b>Đã có nhiệm vụ này (' + c.dup.length + ')</b><span>' + names(c.dup) + '. Không tạo trùng; hạn hiển thị là hạn gần nhất.</span></li>' : '') + '</ul></details>' : '<p class="meta">Không ai bị bỏ qua.</p>';
+    var foot;
+    if (st.phase === 'running') {
+      foot = '<div><p class="num" style="color:var(--c-ink);font-weight:500" data-run-t>Đang giao cho ' + c.ok.length + ' người…</p><div class="progress" role="progressbar" aria-label="Tiến độ giao" aria-valuemin="0" aria-valuemax="100"><span data-run></span></div><p class="help">Chạy nền. Bạn có thể rời trang.</p></div>';
+    } else if (st.phase === 'done') {
+      foot = '<div class="banner banner-info" style="margin:0">' + ic('checkCircle') + '<p><strong>Đã giao cho ' + c.ok.length + ' người.</strong> Người nhận đã được thông báo.</p></div>' +
+        B.link('assign', 'Xem danh sách đợt giao', 'btn btn-primary btn-lg') + B.link('assignNew', 'Tạo đợt khác', 'btn btn-link');
+    } else {
+      foot = '<button class="btn btn-primary btn-lg" type="button" data-go' + (c.ok.length ? '' : ' disabled') + '>Giao cho ' + c.ok.length + ' người</button>' + B.link('assign', 'Huỷ', 'btn btn-link');
+    }
+    return '<aside class="panel sum" aria-label="Tóm tắt đợt giao" aria-live="polite"><h2>Tóm tắt</h2><p class="sum-prog">' + prog.name + ' · phiên bản ' + prog.version + '</p>' +
+      '<div class="sum-n"><span class="meta">Sẽ giao cho</span><b class="num">' + n(c.ok.length) + ' người</b><span class="meta num">trong ' + n(c.pool.length) + ' người đã chọn</span></div>' + skip +
+      '<div class="sum-line"><span>Hạn</span><b class="num">' + due + '</b></div><div class="sum-line"><span>Công nhận kết quả cũ</span><b>' + (st.credit ? 'Có' : 'Không') + '</b></div>' + foot + '</aside>';
+  }
+  function paint() {
+    var head = '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('assign', 'Giao học') + ic('chevronRight', 'icon-sm') + '<span aria-current="page">Tạo đợt giao</span></nav>' +
+      '<div class="page-head"><div><h1 class="page-title">Tạo đợt giao</h1></div></div>';
+    if (P.access !== 'ok') {
+      root.innerHTML = head + '<section class="panel"><div class="panel-body"><p style="color:var(--c-ink)">' + (P.access === 'read_only' ? 'Doanh nghiệp đang ở chế độ chỉ xem, không tạo đợt giao được.' : 'Chưa giao học được trước khi WeUp bàn giao.') + '</p></div></section>';
+      return;
+    }
+    root.innerHTML = head + '<div class="an-grid"><div class="panel">' + secProgram() + secPeople() + secDue() + secOpts() + '</div>' + summary() + '</div>';
+  }
+  function refreshSummary() { var s = root.querySelector('.sum'); s.outerHTML = summary(); }
+  paint();
+
+  root.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t.name === 'prog') { st.prog = t.value; refreshSummary(); }
+    if (t.matches('[data-dept]')) { st.depts = [].map.call(root.querySelectorAll('[data-dept]:checked'), function (c) { return c.value; }); refreshSummary(); }
+    if (t.name === 'due') { st.dueMode = t.value; refreshSummary(); }
+    if (t.matches('[data-days]')) { st.dueDays = +t.value || 1; st.dueMode = 'days'; paint(); }
+    if (t.matches('[data-date]')) { st.dueDate = t.value; st.dueMode = 'date'; paint(); }
+    if (t.matches('[data-credit]')) { st.credit = t.checked; refreshSummary(); }
+  });
+  root.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.matches('[data-find]')) {
+      e.preventDefault();
+      var q = e.target.value.trim().toLowerCase(); if (!q) return;
+      var hit = D.people.filter(function (p) { return p.name.toLowerCase().indexOf(q) >= 0 && st.people.indexOf(p.id) < 0; })[0];
+      if (hit) { st.people.push(hit.id); paint(); root.querySelector('[data-find]').focus(); } else B.toast('Không tìm thấy "' + e.target.value + '"');
+    }
+  });
+  root.addEventListener('click', function (e) {
+    var t;
+    if ((t = e.target.closest('[data-mode]'))) { st.mode = t.getAttribute('data-mode'); paint(); }
+    if ((t = e.target.closest('[data-unpick]'))) { var id = t.getAttribute('data-unpick'); st.people = st.people.filter(function (x) { return x !== id; }); paint(); }
+    if (e.target.closest('[data-go]')) {
+      st.phase = 'running'; refreshSummary();
+      var total = compute().ok.length, v = 0;
+      var h = setInterval(function () {
+        v = Math.min(total, v + Math.max(1, Math.ceil(total / 12)));
+        var bar = root.querySelector('[data-run]'), tx = root.querySelector('[data-run-t]');
+        if (bar) bar.style.width = Math.round(v / total * 100) + '%';
+        if (tx) tx.textContent = 'Đang giao ' + v + '/' + total + ' người…';
+        if (v >= total) { clearInterval(h); st.phase = 'done'; refreshSummary(); B.toast('Đã giao cho ' + total + ' người'); }
+      }, 140);
+    }
+  });
+})();
+</script>
+</body>
+</html>

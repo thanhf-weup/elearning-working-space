@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soạn chương trình · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .ed-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; margin-bottom: 20px; }
+  .title-in { font: inherit; font-size: var(--fs-headline); line-height: var(--lh-headline); font-weight: 700; color: var(--c-ink); border: 1px solid transparent; border-radius: var(--r-input); padding: 2px 8px; margin-left: -9px; width: min(640px, 100%); background: none; }
+  .title-in:hover { border-color: var(--c-border); }
+  .title-in:focus-visible { outline: none; border-color: var(--c-primary); box-shadow: 0 0 0 2px rgba(6, 0, 140, 0.12); background: #fff; }
+  .ed-status { display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; margin-top: 6px; color: var(--c-body); }
+  .ed-acts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .saved { display: inline-flex; gap: 6px; align-items: center; font-size: var(--fs-label); color: var(--c-body); }
+  .saved .icon { color: var(--c-success-deep); }
+
+  .ed-grid { display: grid; grid-template-columns: minmax(320px, 0.85fr) minmax(0, 1.15fr); gap: var(--s-lg); align-items: start; }
+  .lib { position: sticky; top: calc(var(--header-h) + 16px); max-height: calc(100vh - var(--header-h) - 32px); display: flex; flex-direction: column; }
+  .lib-tools { padding: 12px 20px 8px; display: grid; gap: 10px; border-bottom: 1px solid var(--c-border-soft); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { border: 1px solid var(--c-border); background: #fff; border-radius: var(--r-pill); min-height: 32px; padding: 0 12px; font: inherit; font-size: var(--fs-label); font-weight: 500; color: var(--c-ink); cursor: pointer; }
+  .chips button[aria-pressed='true'] { background: var(--c-ink); border-color: var(--c-ink); color: #fff; }
+  .lib-list { list-style: none; margin: 0; padding: 6px 8px 12px; overflow-y: auto; flex: 1; }
+  .lib-item { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: var(--r-item); }
+  .lib-item:hover { background: var(--c-surface-subtle); }
+  .t-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--c-primary-tint); color: var(--c-primary); }
+  .t-ico.quiz { background: var(--c-warning-tint); color: var(--c-warning-deep); }
+  .t-ico.task { background: var(--c-success-tint); color: var(--c-success-deep); }
+  .it-t { color: var(--c-ink); font-weight: 500; display: block; }
+  .it-m { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-body); display: block; margin-top: 2px; }
+  .lib-add { padding: 12px 20px 16px; border-top: 1px solid var(--c-border-soft); display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .seq-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; padding: 16px 20px 8px; }
+  .seq { list-style: none; margin: 0; padding: 4px 8px 8px; counter-reset: s; }
+  .seq-item { display: grid; grid-template-columns: 24px 28px 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: var(--r-item); border: 1px solid transparent; background: #fff; }
+  .seq-item + .seq-item { margin-top: 2px; }
+  .seq-item:hover { background: var(--c-surface-subtle); }
+  .seq-item.is-new { border-color: var(--c-primary-200); background: var(--c-primary-tint); }
+  .seq-item.dragging { opacity: 0.5; }
+  .seq-item.drop-before { box-shadow: 0 -2px 0 0 var(--c-primary); }
+  .grip { cursor: grab; color: var(--c-body); display: grid; place-items: center; height: 36px; }
+  .idx { font-weight: 600; color: var(--c-body); text-align: center; }
+  .req { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-label); color: var(--c-ink); cursor: pointer; white-space: nowrap; min-height: 36px; }
+  .req input { width: 16px; height: 16px; accent-color: var(--c-primary); }
+  .seq-acts { display: flex; align-items: center; gap: 2px; }
+  .seq-acts .icon-btn { width: 36px; height: 36px; }
+  .settings { padding: 16px 20px 20px; border-top: 1px solid var(--c-border-soft); display: grid; gap: 4px; }
+  .settings h3 { font-size: var(--fs-title-sm); color: var(--c-ink); margin-bottom: 4px; }
+  .done-rule { display: flex; gap: 8px; align-items: flex-start; color: var(--c-ink); padding: 10px 0; }
+  .done-rule .icon { color: var(--c-success-deep); margin-top: 2px; }
+  .ro .seq-acts, .ro .grip, .ro .lib { display: none; }
+  @media (max-width: 1023px) {
+    .ed-grid { grid-template-columns: minmax(0, 1fr); }
+    .lib { position: static; max-height: 520px; order: 2; }
+  }
+  @media (max-width: 767px) {
+    .seq-item { grid-template-columns: 22px 36px minmax(0, 1fr); row-gap: 4px; }
+    .seq-item .idx { display: none; }
+    .seq-acts { grid-column: 2 / -1; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, n = D.n;
+  var shell = B.mount({ page: 'programEdit', defaultRole: 'hr', navActive: 'programs' });
+  var root = shell.root;
+  var ro = P.access === 'read_only';
+  var pid = B.qs.get('id') || 'p2';
+  var isNew = pid === 'new';
+  var prog = D.programList.filter(function (p) { return p.id === pid; })[0] || D.programList[0];
+  var TICON = { video: 'video', ebook: 'book', audio: 'headphones', podcast: 'mic', quiz: 'quiz', task: 'upload' };
+  function cat(id) { return D.catalog.filter(function (c) { return c.id === id; })[0]; }
+
+  /* Danh sách bài trong chương trình (minh hoạ cho "An toàn thông tin 2026"). */
+  var seq = isNew ? [] : [
+    { ref: 'c1', req: true }, { ref: 'c2', req: true }, { ref: 'c3', req: true }, { ref: 'c4', req: false },
+    { ref: 'c12', req: false }, { ref: 'c8', req: false, isNew: true },
+    { type: 'task', title: 'Bài tập: Bản cam kết bảo mật thông tin', meta: 'Nộp tệp PDF · Manager chấm', req: true },
+    { ref: 'c11', req: false },
+    { type: 'quiz', title: 'Quiz cuối khoá: An toàn thông tin', meta: '20 câu · đạt từ 80% · tối đa 3 lần · 30 phút', req: true }
+  ];
+  var filter = 'all';
+  var dirty = !isNew && prog.draft;
+
+  function itemOf(s) {
+    if (s.ref) { var c = cat(s.ref); return { type: c.type, title: c.title, meta: D.TYPE[c.type] + ' · ' + c.len + ' · ' + D.pkgName(c.pkg) }; }
+    return { type: s.type, title: s.title, meta: s.meta };
+  }
+  function tIco(t) { return '<span class="t-ico ' + (t === 'quiz' ? 'quiz' : t === 'task' ? 'task' : '') + '">' + ic(TICON[t]) + '</span>'; }
+
+  function head() {
+    var status = isNew ? '<span class="tag tag-muted">Nháp mới</span>'
+      : (prog.version ? '<span>Đã phát hành phiên bản ' + prog.version + ' · ' + n(prog.assigned) + ' người đang học theo phiên bản này</span>' : '<span class="tag tag-muted">Chưa phát hành</span>') +
+        (dirty ? '<span class="tag tag-soon">Có thay đổi chưa phát hành</span>' : '');
+    var acts = ro ? '' : '<span class="saved" aria-live="polite">' + ic('check', 'icon-sm') + '<span data-saved>Đã lưu nháp lúc 10:42</span></span>' +
+      '<button class="btn btn-primary" type="button" data-publish' + (seq.length ? '' : ' disabled') + '>Phát hành phiên bản ' + ((prog.version || 0) + (isNew ? 1 - (prog.version || 0) : 1)) + '</button>';
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('programs', 'Chương trình') + ic('chevronRight', 'icon-sm') + '<span aria-current="page">' + (isNew ? 'Chương trình mới' : prog.name) + '</span></nav>' +
+      '<div class="ed-head"><div style="min-width:0;flex:1"><label class="sr-only" for="pg-title">Tên chương trình</label><input class="title-in" id="pg-title" value="' + (isNew ? '' : prog.name) + '" placeholder="Đặt tên chương trình"' + (ro ? ' readonly' : '') + '>' +
+      '<div class="ed-status num">' + status + '</div></div><div class="ed-acts">' + acts + '</div></div>';
+  }
+
+  function library() {
+    var used = seq.map(function (s) { return s.ref; });
+    var types = [['all', 'Tất cả'], ['video', 'Khoá video'], ['ebook', 'Sách điện tử'], ['audio', 'Sách nói'], ['podcast', 'Podcast']];
+    var items = D.catalog.filter(function (c) { return filter === 'all' || c.type === filter; }).map(function (c) {
+      var has = used.indexOf(c.id) >= 0;
+      return '<li class="lib-item">' + tIco(c.type) + '<span style="min-width:0"><span class="it-t">' + c.title + '</span><span class="it-m">' + D.TYPE[c.type] + ' · ' + c.len + ' · ' + D.pkgName(c.pkg) + '</span></span>' +
+        (has ? '<span class="tag tag-muted">' + ic('check', 'icon-sm') + 'Đã thêm</span>' : '<button class="btn btn-outline" type="button" data-add="' + c.id + '">' + ic('plus', 'icon-sm') + 'Thêm</button>') + '</li>';
+    }).join('');
+    return '<section class="panel lib" aria-label="Kho nội dung"><div class="panel-head"><h2 class="panel-title">Kho nội dung của gói</h2><span class="meta num">' + D.catalog.length + ' nội dung</span></div>' +
+      '<div class="lib-tools"><label class="search-box"><span class="sr-only">Tìm nội dung</span>' + ic('search', 'icon-sm') + '<input class="field" type="search" placeholder="Tìm theo tên"></label>' +
+      '<div class="chips" role="group" aria-label="Loại nội dung">' + types.map(function (t) { return '<button type="button" data-filter="' + t[0] + '" aria-pressed="' + (filter === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div></div>' +
+      '<ul class="lib-list">' + items + '</ul>' +
+      '<div class="lib-add"><button class="btn" type="button" data-add-quiz>' + ic('quiz', 'icon-sm') + 'Thêm quiz</button><button class="btn" type="button" data-add-task>' + ic('upload', 'icon-sm') + 'Thêm bài tập</button></div></section>';
+  }
+
+  function sequence() {
+    var reqN = seq.filter(function (s) { return s.req; }).length;
+    var rows = seq.map(function (s, i) {
+      var it = itemOf(s);
+      return '<li class="seq-item' + (s.isNew ? ' is-new' : '') + '" draggable="' + !ro + '" data-i="' + i + '">' +
+        '<span class="grip" aria-hidden="true">' + ic('grip', 'icon-sm') + '</span><span class="idx num">' + (i + 1) + '</span>' + tIco(it.type) +
+        '<span style="min-width:0"><span class="it-t">' + it.title + '</span><span class="it-m">' + it.meta + (s.isNew ? ' · <b style="color:var(--c-primary)">mới thêm</b>' : '') + '</span></span>' +
+        '<span class="seq-acts"><label class="req"><input type="checkbox" data-req="' + i + '"' + (s.req ? ' checked' : '') + (ro ? ' disabled' : '') + '><span>Bắt buộc</span></label>' +
+        (ro ? '' : '<button class="icon-btn" type="button" aria-label="Lên" data-up="' + i + '"' + (i ? '' : ' disabled') + '><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>' +
+          '<button class="icon-btn" type="button" aria-label="Xuống" data-down="' + i + '"' + (i < seq.length - 1 ? '' : ' disabled') + '>' + ic('chevronDown', 'icon-sm') + '</button>' +
+          '<button class="icon-btn" type="button" aria-label="Gỡ ' + it.title + '" data-rm="' + i + '">' + ic('x', 'icon-sm') + '</button>') + '</span></li>';
+    }).join('');
+    var empty = '<div class="panel-body"><p style="color:var(--c-ink)">Chưa có nội dung. Chọn từ kho nội dung bên cạnh, hoặc thêm quiz và bài tập.</p></div>';
+    return '<section class="panel" aria-label="Nội dung chương trình"><div class="seq-head"><h2 class="panel-title">Nội dung theo thứ tự khuyến nghị</h2><span class="meta num">' + seq.length + ' mục · ' + reqN + ' bắt buộc</span></div>' +
+      '<p class="help" style="padding:0 20px">Người học được gợi ý học theo thứ tự này nhưng không bị khoá; ' + (ro ? '' : 'kéo thả hoặc dùng mũi tên để đổi thứ tự.') + '</p>' +
+      (seq.length ? '<ol class="seq" data-seq>' + rows + '</ol>' : empty) +
+      '<div class="settings"><h3>Hoàn thành và công nhận</h3><p class="done-rule">' + ic('checkCircle', 'icon-sm') + '<span>Chương trình hoàn thành khi xong ' + reqN + ' mục bắt buộc' + (seq.some(function (s) { return s.type === 'quiz' && s.req; }) ? ' và đạt quiz cuối khoá' : '') + '.</span></p>' +
+      '<label class="check"><input type="checkbox"' + (ro ? ' disabled' : '') + '><span>Cho công nhận kết quả cũ<small>Người đã học nội dung này trước ngày được giao có thể bấm "Dùng kết quả đã có". Quiz và bài tập vẫn phải làm mới.</small></span></label></div></section>';
+  }
+
+  function quizDrawer() {
+    return '<div class="drawer" id="dr-quiz" role="dialog" aria-modal="true" aria-labelledby="dr-quiz-t"><div class="drawer-bg" data-close-drawer></div><div class="drawer-panel">' +
+      '<div class="drawer-head"><h2 id="dr-quiz-t">Thêm quiz</h2><button class="icon-btn" type="button" aria-label="Đóng" data-close-drawer>' + ic('x') + '</button></div><div class="drawer-body">' +
+      '<div class="form-row"><label class="lbl" for="qz-n">Tên quiz</label><input class="field" id="qz-n" value="Quiz giữa khoá"></div>' +
+      '<div class="form-row"><label class="lbl" for="qz-bank">Bộ câu hỏi</label><select class="field" id="qz-bank"><option>An toàn thông tin cơ bản (40 câu, WeUp soạn)</option><option>Chính sách bảo mật nội bộ (25 câu)</option></select><p class="help">Bộ câu hỏi do WeUp chuẩn bị cùng gói.</p></div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px"><div class="form-row"><label class="lbl" for="qz-c">Số câu mỗi lần</label><input class="field" id="qz-c" type="number" value="15"></div>' +
+      '<div class="form-row"><label class="lbl" for="qz-p">Điểm đạt (%)</label><input class="field" id="qz-p" type="number" value="80"></div>' +
+      '<div class="form-row"><label class="lbl" for="qz-a">Số lần làm tối đa</label><input class="field" id="qz-a" type="number" value="3"></div>' +
+      '<div class="form-row"><label class="lbl" for="qz-t">Thời gian (phút)</label><input class="field" id="qz-t" type="number" value="20"></div></div>' +
+      '<p class="help">Tính điểm cao nhất trong các lần làm. Hết giờ, bài tự nộp theo đồng hồ của hệ thống.</p></div>' +
+      '<div class="drawer-foot"><button class="btn" type="button" data-close-drawer>Huỷ</button><button class="btn btn-primary" type="button" data-close-drawer data-add-quiz-ok>Thêm vào chương trình</button></div></div></div>';
+  }
+
+  function paint() {
+    if (P.state === 'loading') { root.innerHTML = '<div class="panel" style="padding:24px;display:grid;gap:12px" aria-busy="true"><div class="skel" style="height:32px;width:40%"></div><div class="skel" style="height:200px"></div></div>'; return; }
+    root.innerHTML = head() + '<div class="ed-grid' + (ro ? ' ro' : '') + '">' + (ro ? '' : library()) + sequence() + '</div>';
+    if (ro) root.querySelector('.ed-grid').style.gridTemplateColumns = 'minmax(0, 1fr)';
+  }
+  paint();
+  document.body.insertAdjacentHTML('beforeend', quizDrawer());
+
+  function changed(msg) {
+    dirty = true; paint();
+    var s = root.querySelector('[data-saved]'); if (s) s.textContent = 'Đã lưu nháp vừa xong';
+    if (msg) B.toast(msg);
+  }
+  document.addEventListener('click', function (e) {
+    var a;
+    if ((a = e.target.closest('[data-add]'))) { seq.forEach(function (s) { s.isNew = false; }); seq.push({ ref: a.getAttribute('data-add'), req: false, isNew: true }); changed('Đã thêm vào cuối chương trình'); return; }
+    if ((a = e.target.closest('[data-filter]'))) { filter = a.getAttribute('data-filter'); paint(); return; }
+    if ((a = e.target.closest('[data-rm]'))) { var it = itemOf(seq[+a.getAttribute('data-rm')]); seq.splice(+a.getAttribute('data-rm'), 1); changed('Đã gỡ "' + it.title + '"'); return; }
+    if ((a = e.target.closest('[data-up]'))) { var i = +a.getAttribute('data-up'); seq.splice(i - 1, 0, seq.splice(i, 1)[0]); changed(); return; }
+    if ((a = e.target.closest('[data-down]'))) { var j = +a.getAttribute('data-down'); seq.splice(j + 1, 0, seq.splice(j, 1)[0]); changed(); return; }
+    if (e.target.closest('[data-add-quiz]')) { document.getElementById('dr-quiz').classList.add('open'); return; }
+    if (e.target.closest('[data-add-quiz-ok]')) { seq.push({ type: 'quiz', title: document.getElementById('qz-n').value, meta: '15 câu · đạt từ 80% · tối đa 3 lần · 20 phút', req: true, isNew: true }); changed('Đã thêm quiz'); return; }
+    if (e.target.closest('[data-add-task]')) { seq.push({ type: 'task', title: 'Bài tập mới', meta: 'Nộp văn bản hoặc tệp · Manager chấm', req: true, isNew: true }); changed('Đã thêm bài tập'); return; }
+    if (e.target.closest('[data-publish]')) {
+      var v = (prog.version || 0) + 1;
+      B.toast('Đã phát hành phiên bản ' + v + '. Các đợt giao cũ vẫn giữ phiên bản trước.');
+      prog.version = v; dirty = false; seq.forEach(function (s) { s.isNew = false; }); paint();
+    }
+  });
+  root.addEventListener('change', function (e) { if (e.target.matches('[data-req]')) { seq[+e.target.getAttribute('data-req')].req = e.target.checked; changed(); } });
+  /* Kéo thả đổi thứ tự. */
+  var dragI = null;
+  root.addEventListener('dragstart', function (e) { var li = e.target.closest('.seq-item'); if (!li) return; dragI = +li.getAttribute('data-i'); li.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+  root.addEventListener('dragover', function (e) { var li = e.target.closest('.seq-item'); if (!li || dragI === null) return; e.preventDefault(); root.querySelectorAll('.drop-before').forEach(function (x) { x.classList.remove('drop-before'); }); li.classList.add('drop-before'); });
+  root.addEventListener('drop', function (e) { var li = e.target.closest('.seq-item'); if (!li || dragI === null) return; e.preventDefault(); var to = +li.getAttribute('data-i'); var it = seq.splice(dragI, 1)[0]; seq.splice(to > dragI ? to - 1 : to, 0, it); dragI = null; changed(); });
+  root.addEventListener('dragend', function () { dragI = null; root.querySelectorAll('.dragging,.drop-before').forEach(function (x) { x.classList.remove('dragging', 'drop-before'); }); });
+})();
+</script>
+</body>
+</html>

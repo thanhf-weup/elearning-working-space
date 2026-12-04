@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .rp-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 360px); gap: var(--s-lg); align-items: start; }
+  .facts-panel { padding: 16px 20px; margin-bottom: var(--s-md); }
+  .ob-table td { padding-top: 11px; padding-bottom: 11px; white-space: nowrap; }
+  .ob-table td:first-child, .ob-table td:nth-child(3) { white-space: normal; }
+  .exp-list { list-style: none; margin: 0; padding: 4px 0 8px; }
+  .exp { padding: 12px 20px; display: grid; gap: 4px; }
+  .exp + .exp { border-top: 1px solid var(--c-border-soft); }
+  .exp b { color: var(--c-ink); font-weight: 500; word-break: break-all; }
+  .exp .row { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .exp .bar { height: 6px; }
+  .radio-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid var(--c-border); border-radius: var(--r-item); cursor: pointer; }
+  .radio-card + .radio-card { margin-top: 8px; }
+  .radio-card:has(input:checked) { border-color: var(--c-primary); background: var(--c-primary-tint); }
+  .radio-card input { width: 18px; height: 18px; accent-color: var(--c-primary); margin-top: 2px; }
+  .radio-card b { color: var(--c-ink); font-weight: 600; display: block; }
+  .filters-used { padding: 12px 14px; border-radius: var(--r-item); background: var(--c-surface-subtle); color: var(--c-ink); }
+  @media (max-width: 1599px) {
+    .rp-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 1279px) {
+    .ob-table th:nth-child(8), .ob-table td:nth-child(8) { display: none; }
+  }
+  @media (max-width: 1023px) { .ob-table th:nth-child(2), .ob-table td:nth-child(2), .ob-table th:nth-child(6), .ob-table td:nth-child(6) { display: none; } }
+  @media (max-width: 767px) { .ob-table th:nth-child(4), .ob-table td:nth-child(4), .ob-table th:nth-child(7), .ob-table td:nth-child(7) { display: none; } }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, n = D.n;
+  var shell = B.mount({ page: 'reports', defaultRole: 'hr' });
+  var root = shell.root;
+  var f = { dept: B.qs.get('dept') || '', pkg: '', prog: '', st: B.qs.get('st') || '' };
+  var shown = 25;
+
+  /* Bảng nhiệm vụ theo người (minh hoạ) sinh từ dữ liệu dùng chung. */
+  var STATES = { done: ['ok', 'Hoàn thành'], open: ['info', 'Trong hạn'], late: ['late', 'Quá hạn'], disc: ['muted', 'Ngừng cấp nội dung'] };
+  var ROWS = [];
+  D.people.filter(function (p) { return p.status === 'active'; }).forEach(function (p, i) {
+    for (var k = 0; k < Math.min(2, p.assigned); k++) {
+      var s = k < p.done ? 'done' : k < p.done + p.late ? 'late' : 'open';
+      if (i % 41 === 7 && k === 1) s = 'disc';
+      var prog = D.programs[(i + k) % D.programs.length];
+      ROWS.push({ p: p, prog: prog, st: s, due: s === 'late' ? '30/11' : ['06/12', '20/12', '31/01/2027'][(i + k) % 3], prog_pct: s === 'done' ? 100 : s === 'disc' ? 40 : (i * 7 + k * 13) % 90 + 5,
+        mins: Math.round(p.minutes / (k + 1.6)), at: s === 'done' ? ((i % 27) + 1) + '/11' : '' });
+    }
+  });
+  function filtered() {
+    return ROWS.filter(function (r) {
+      return (!f.dept || r.p.dept === f.dept) && (!f.st || r.st === f.st) && (!f.prog || r.prog === f.prog) && (!f.pkg || r.p.packages.indexOf(f.pkg) >= 0);
+    });
+  }
+  var EXPORTS = [
+    { name: 'nhiem-vu-theo-nguoi_thang-11-2026.xlsx', rows: D.big ? 1162 : 76, by: 'Phạm Minh Châu', at: '01/12 08:10', left: '' , expired: true },
+    { name: 'tong-hop-phong-ban_thang-11-2026.xlsx', rows: D.depts.length, by: 'Phạm Minh Châu', at: '04/12 08:05', left: 'còn 22 giờ' }
+  ];
+
+  function head() {
+    return '<div class="page-head"><div><h1 class="page-title">Báo cáo</h1><p class="page-sub">Số liệu ở bảng này và file xuất dùng cùng một truy vấn, cùng bộ lọc</p></div>' +
+      '<button class="btn btn-primary" type="button" data-open-drawer="dr-exp">' + ic('download', 'icon-sm') + 'Xuất file</button></div>';
+  }
+  function filters() {
+    function opt(v, l, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>'; }
+    return '<div class="toolbar">' +
+      '<select class="field" aria-label="Kỳ"><option>Tháng 12/2026 (đến 04/12)</option><option>Tháng 11/2026</option><option>Quý 4/2026</option><option>Tuỳ chọn khoảng ngày…</option></select>' +
+      '<select class="field" data-f="dept" aria-label="Phòng ban">' + opt('', 'Mọi phòng ban', f.dept) + D.depts.map(function (d) { return opt(d.id, d.name, f.dept); }).join('') + '</select>' +
+      '<select class="field" data-f="pkg" aria-label="Gói">' + opt('', 'Mọi gói', f.pkg) + D.packages.map(function (k) { return opt(k.id, k.name, f.pkg); }).join('') + '</select>' +
+      '<select class="field" data-f="prog" aria-label="Chương trình">' + opt('', 'Mọi chương trình', f.prog) + D.programs.map(function (p) { return opt(p, p, f.prog); }).join('') + '</select>' +
+      '<select class="field" data-f="st" aria-label="Trạng thái">' + opt('', 'Mọi trạng thái', f.st) + Object.keys(STATES).map(function (k) { return opt(k, STATES[k][1], f.st); }).join('') + '</select></div>';
+  }
+  function facts(list) {
+    var valid = list.filter(function (r) { return r.st !== 'disc'; });
+    var done = valid.filter(function (r) { return r.st === 'done'; }).length, late = valid.filter(function (r) { return r.st === 'late'; }).length;
+    var mins = list.reduce(function (a, r) { return a + r.mins; }, 0);
+    return '<section class="panel facts-panel"><div class="facts num">' +
+      '<div class="fact"><b>' + n(list.length) + '</b><span>Nhiệm vụ</span></div>' +
+      '<div class="fact"><b>' + (valid.length ? Math.round(done / valid.length * 100) : 0) + '%</b><span>Hoàn thành (trên nhiệm vụ hợp lệ)</span></div>' +
+      '<div class="fact' + (late ? ' is-bad' : '') + '"><b>' + n(late) + '</b><span>Quá hạn</span></div>' +
+      '<div class="fact"><b>' + n(Math.round(mins / 60)) + ' giờ</b><span>Giờ học thực tế</span></div></div></section>';
+  }
+  function table(list) {
+    if (!list.length) return '<section class="panel"><div class="panel-body"><p style="color:var(--c-ink)">Không có nhiệm vụ nào khớp bộ lọc.</p></div></section>';
+    var rows = list.slice(0, shown).map(function (r) {
+      var s = STATES[r.st];
+      return '<tr><td>' + B.link('person', r.p.name, 'row-a', { id: r.p.id, from: 'members' }) + '</td><td>' + r.p.deptName + '</td><td>' + r.prog + '</td><td class="num">' + r.due + '</td>' +
+        '<td><span class="tag tag-' + s[0] + '">' + s[1] + '</span></td><td class="num">' + r.prog_pct + '%</td><td class="r num">' + D.fmtMin(r.mins) + '</td><td class="num">' + (r.at || '—') + '</td></tr>';
+    }).join('');
+    var more = list.length > shown ? '<div class="pager"><span class="meta num">' + Math.min(shown, list.length) + ' / ' + n(list.length) + ' dòng</span><button class="btn" type="button" data-more>Tải thêm 50 dòng</button></div>'
+      : '<div class="pager"><span class="meta num">' + n(list.length) + ' dòng</span></div>';
+    return '<section class="panel"><div class="table-wrap"><table class="table ob-table"><thead><tr><th>Thành viên</th><th>Phòng ban</th><th>Chương trình</th><th>Hạn</th><th>Trạng thái</th><th>Tiến độ</th><th class="r">Giờ học</th><th>Hoàn thành lúc</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + more + '</section>';
+  }
+  function exportsPanel() {
+    var items = EXPORTS.map(function (x) {
+      var right = x.running ? '<span class="meta num">Đang tạo…</span>' : x.expired ? '<span class="tag tag-muted">Link đã hết hạn</span>' : '<a class="btn btn-link" href="#" data-toast="Tải về qua link ký, kiểm quyền lúc tải">' + ic('download', 'icon-sm') + 'Tải về</a>';
+      return '<li class="exp"><b>' + x.name + '</b><span class="meta num">' + n(x.rows) + ' dòng · ' + x.by + ' · ' + x.at + (x.left ? ' · ' + x.left : '') + '</span>' +
+        (x.running ? '<div class="bar"><span class="fill" style="width:' + x.running + '%"></span></div>' : '') + '<div class="row">' + right + (x.expired ? '<button class="btn btn-link" type="button" data-toast="Đã tạo lại file với cùng bộ lọc">Tạo lại</button>' : '') + '</div></li>';
+    }).join('');
+    return '<aside class="panel" aria-label="Lần xuất gần đây"><div class="panel-head"><h2 class="panel-title">Lần xuất gần đây</h2></div><ul class="exp-list" aria-live="polite">' + items + '</ul>' +
+      '<p class="help" style="padding:0 20px 16px">Link tải hết hạn sau 24 giờ. Ô bắt đầu bằng = + - @ được xử lý để không chạy công thức khi mở file.</p></aside>';
+  }
+  function drawer() {
+    return '<div class="drawer" id="dr-exp" role="dialog" aria-modal="true" aria-labelledby="dr-exp-t"><div class="drawer-bg" data-close-drawer></div><div class="drawer-panel">' +
+      '<div class="drawer-head"><h2 id="dr-exp-t">Xuất file báo cáo</h2><button class="icon-btn" type="button" aria-label="Đóng" data-close-drawer>' + ic('x') + '</button></div><div class="drawer-body">' +
+      '<fieldset><legend class="lbl">Nội dung</legend>' +
+      '<label class="radio-card"><input type="radio" name="kind" checked><span><b>Nhiệm vụ theo người</b><span class="meta">Mỗi dòng một nhiệm vụ, giống bảng đang xem, có cột giờ học</span></span></label>' +
+      '<label class="radio-card"><input type="radio" name="kind"><span><b>Tổng hợp theo phòng ban</b><span class="meta">Hoàn thành, đúng hạn, quá hạn, giờ học mỗi phòng</span></span></label>' +
+      '<label class="radio-card"><input type="radio" name="kind"><span><b>Giờ học theo ngày</b><span class="meta">Mỗi dòng một người một ngày, để đối soát</span></span></label></fieldset>' +
+      '<fieldset><legend class="lbl">Định dạng</legend><label class="check" style="padding:4px 0"><input type="radio" name="fmt" checked><span>Excel (.xlsx)</span></label><label class="check" style="padding:4px 0"><input type="radio" name="fmt"><span>CSV (UTF-8)</span></label></fieldset>' +
+      '<div class="filters-used"><b style="font-weight:600">Bộ lọc đang chọn</b><p class="meta" data-fused></p></div>' +
+      '<p class="help">File tạo ở nền. Khi xong, bạn nhận thông báo trong cổng và link tải ở mục "Lần xuất gần đây".</p></div>' +
+      '<div class="drawer-foot"><button class="btn" type="button" data-close-drawer>Huỷ</button><button class="btn btn-primary" type="button" data-close-drawer data-export>Xuất file</button></div></div></div>';
+  }
+  function paint() {
+    if (P.state === 'loading') { root.innerHTML = head() + filters() + '<div class="panel" style="padding:20px;display:grid;gap:12px" aria-busy="true">' + [1, 2, 3, 4, 5].map(function () { return '<div class="skel" style="height:32px"></div>'; }).join('') + '</div>'; return; }
+    if (P.state === 'error') { root.innerHTML = head() + filters() + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được báo cáo.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>'; return; }
+    if (P.state === 'empty') { root.innerHTML = head() + filters() + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Chưa có hoạt động học trong kỳ này. Đổi kỳ hoặc bỏ bớt bộ lọc.</p></section>'; return; }
+    var list = filtered();
+    root.innerHTML = head() + filters() + '<div class="rp-grid"><div>' + facts(list) + table(list) + '</div>' + exportsPanel() + '</div>';
+  }
+  paint();
+  document.body.insertAdjacentHTML('beforeend', drawer());
+
+  document.addEventListener('change', function (e) { var s = e.target.closest('[data-f]'); if (s) { f[s.getAttribute('data-f')] = s.value; shown = 25; paint(); } });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-toast]'); if (t) { e.preventDefault(); B.toast(t.getAttribute('data-toast')); }
+    if (e.target.closest('[data-more]')) { shown += 50; paint(); }
+    if (e.target.closest('[data-open-drawer="dr-exp"]')) {
+      var parts = [document.querySelector('[aria-label="Kỳ"]').value];
+      ['dept', 'pkg', 'prog', 'st'].forEach(function (k) { var s = document.querySelector('[data-f="' + k + '"]'); if (s && s.value) parts.push(s.options[s.selectedIndex].text); });
+      document.querySelector('[data-fused]').textContent = parts.join(' · ');
+    }
+    if (e.target.closest('[data-export]')) {
+      var x = { name: 'nhiem-vu-theo-nguoi_thang-12-2026.xlsx', rows: filtered().length, by: 'Bạn', at: 'Vừa xong', running: 10 };
+      EXPORTS.unshift(x); paint(); B.toast('Đang tạo file. Bạn sẽ nhận thông báo khi xong.');
+      var h = setInterval(function () { x.running += 15; if (x.running >= 100) { clearInterval(h); delete x.running; x.left = 'còn 24 giờ'; B.toast('File đã sẵn sàng để tải'); } paint(); }, 300);
+    }
+  });
+})();
+</script>
+</body>
+</html>

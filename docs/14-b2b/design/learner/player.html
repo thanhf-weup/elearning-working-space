@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trình học · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .pl-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 380px); gap: var(--s-lg); align-items: start; }
+  .stage { position: relative; aspect-ratio: 16 / 9; border-radius: var(--r-card); overflow: hidden; background: #0d0b3a; color: #fff; }
+  /* Khung hình minh hoạ của bài giảng (không phải video thật). */
+  .slide { position: absolute; inset: 0; display: grid; align-content: center; gap: 12px; padding: 8% 10%; background: #0d0b3a; }
+  .slide .k { font-size: clamp(12px, 1.3vw, 14px); color: #c2c1e6; font-weight: 500; }
+  .slide h2 { font-size: clamp(20px, 3vw, 36px); line-height: 1.2; max-width: 18ch; font-weight: 700; }
+  .slide .mail { margin-top: 8px; max-width: 420px; border-radius: 10px; background: #fff; color: var(--c-ink); padding: 12px 14px; font-size: clamp(11px, 1.1vw, 13px); line-height: 1.5; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); }
+  .slide .mail b { color: var(--c-error-deep); }
+  .big-play { position: absolute; top: 0; bottom: 56px; right: 10%; margin: auto 0; width: 72px; height: 72px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.95); color: var(--c-primary); display: grid; place-items: center; cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+  .big-play .icon { width: 28px; height: 28px; fill: currentColor; margin-left: 4px; }
+  .ctrl { position: absolute; left: 0; right: 0; bottom: 0; padding: 28px 16px 10px; background: linear-gradient(transparent, rgba(0, 0, 0, 0.65)); display: grid; gap: 8px; }
+  .scrub { position: relative; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.3); cursor: pointer; }
+  .scrub .seen { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: rgba(255, 255, 255, 0.5); }
+  .scrub .pos { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background: #fff; }
+  .scrub .knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #fff; }
+  .ctrl-row { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .ctrl-row button { width: 40px; height: 40px; border: 0; background: none; color: #fff; display: grid; place-items: center; cursor: pointer; border-radius: 8px; font: inherit; font-weight: 600; }
+  .ctrl-row button:hover { background: rgba(255, 255, 255, 0.15); }
+  .ctrl-row .sp { flex: 1; }
+  .done-over { position: absolute; inset: 0; background: rgba(13, 11, 58, 0.92); display: grid; place-items: center; text-align: center; padding: 24px; }
+  .done-over > div { display: grid; gap: 12px; justify-items: center; max-width: 420px; }
+  .done-over .icon { width: 44px; height: 44px; color: #66ed75; }
+  .done-over h2 { font-size: var(--fs-title); }
+  .done-over p { color: #c2c1e6; }
+  .spin { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.25); border-top-color: #fff; animation: spin 0.9s linear infinite; position: absolute; inset: 0; margin: auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation-duration: 3s; } }
+  .info { padding: 20px 4px 0; display: grid; gap: 8px; }
+  .info h1 { font-size: var(--fs-title); line-height: var(--lh-title); color: var(--c-ink); }
+  .status { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; color: var(--c-body); font-size: var(--fs-label); }
+  .status span { display: inline-flex; gap: 6px; align-items: center; }
+  .status .ok .icon { color: var(--c-success-deep); }
+  .status .warn { color: var(--c-warning-deep); font-weight: 500; }
+  .outline summary { list-style: none; }
+  .outline summary::-webkit-details-marker { display: none; }
+  .ol { list-style: none; margin: 0; padding: 4px 8px 8px; }
+  .ol a { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 10px 12px; border-radius: var(--r-item); text-decoration: none; color: var(--c-ink); align-items: start; }
+  .ol a:hover { background: var(--c-surface-subtle); }
+  .ol a[aria-current='true'] { background: var(--c-primary-tint); }
+  .ol .mk { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--c-border); font-size: 11px; font-weight: 600; color: var(--c-body); margin-top: 1px; }
+  .ol .is-done .mk { background: var(--c-success-deep); border-color: var(--c-success-deep); color: #fff; }
+  .ol [aria-current='true'] .mk { border-color: var(--c-primary); color: var(--c-primary); }
+  .ol b { font-weight: 500; display: block; }
+  .ol .is-done b { color: var(--c-body); }
+  @media (max-width: 1023px) { .pl-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 767px) {
+    .stage { border-radius: 0; margin: 0 -16px; }
+    .main { padding-top: 0; }
+    .slide .mail, .slide .k { display: none; }
+    .big-play { width: 56px; height: 56px; right: 8%; }
+    .ctrl-row .hide-m { display: none; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, qs = B.qs;
+  B.mount({ page: 'player', defaultRole: 'learner', navActive: 'path' });
+  var root = document.querySelector('[data-page-root]');
+  var offline = qs.get('net') === 'off', saveFail = qs.get('save') === 'fail';
+  var DUR = 570, t = 252, seen = 252, playing = false, done = qs.get('done') === '1', timer = null;
+  var todayMin = 18;
+
+  var OL = [['done', 'Nhận diện email lừa đảo'], ['done', 'Mật khẩu mạnh và xác thực hai lớp'], ['done', 'Sổ tay an toàn dữ liệu cho nhân viên văn phòng'], ['done', 'Bảo mật khi làm việc từ xa'],
+    ['done', 'Tư duy phản biện trong công việc'], ['now', 'Viết email chuyên nghiệp'], ['todo', 'Bài tập: Bản cam kết bảo mật thông tin', 'submission'], ['todo', 'Quy định phòng cháy chữa cháy tại văn phòng'], ['todo', 'Quiz cuối khoá: An toàn thông tin', 'quiz']];
+
+  function mmss(s) { s = Math.round(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function stage() {
+    if (P.state === 'loading') return '<div class="stage" aria-busy="true"><div class="spin" role="status" aria-label="Đang tải bài học"></div></div>';
+    var over = done ? '<div class="done-over" role="status"><div>' + ic('checkCircle') + '<h2>Đã hoàn thành bài này</h2><p>Tiến độ đã được lưu. Bài tiếp theo là bài tập bắt buộc.</p>' +
+      B.link('submission', 'Bài tiếp theo: Bản cam kết bảo mật', 'btn btn-primary btn-lg') + '<button class="btn btn-link" type="button" data-replay style="color:#fff">Xem lại</button></div></div>' : '';
+    return '<div class="stage">' +
+      '<div class="slide" aria-hidden="true"><span class="k">Bài 6 · Viết email chuyên nghiệp</span><h2>Dòng tiêu đề nói rõ việc cần làm</h2>' +
+      '<div class="mail"><span>Tiêu đề:</span> <b>"Gửi anh/chị"</b> → <span style="color:var(--c-success-deep);font-weight:600">"Xác nhận lịch giao hàng đơn DH-20418 trước 15/12"</span></div></div>' +
+      (playing || done ? '' : '<button class="big-play" type="button" aria-label="Phát" data-play><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></button>') +
+      '<div class="ctrl"><div class="scrub" role="slider" tabindex="0" aria-label="Vị trí video" aria-valuemin="0" aria-valuemax="' + DUR + '" aria-valuenow="' + Math.round(t) + '" aria-valuetext="' + mmss(t) + ' trên ' + mmss(DUR) + '" data-scrub>' +
+        '<span class="seen" style="width:' + (seen / DUR * 100) + '%"></span><span class="pos" style="width:' + (t / DUR * 100) + '%"></span><span class="knob" style="left:' + (t / DUR * 100) + '%"></span></div>' +
+      '<div class="ctrl-row"><button type="button" aria-label="' + (playing ? 'Tạm dừng' : 'Phát') + '" data-play>' + ic(playing ? 'pause' : 'play') + '</button>' +
+        '<button type="button" aria-label="Lùi 10 giây" data-back class="hide-m">−10</button><span class="num">' + mmss(t) + ' / ' + mmss(DUR) + '</span><span class="sp"></span>' +
+        '<button type="button" aria-label="Tốc độ phát" data-speed>1x</button><button type="button" aria-label="Phụ đề" class="hide-m" data-cc>CC</button></div></div>' + over + '</div>';
+  }
+  function info() {
+    var st = saveFail ? '<span class="warn">' + ic('alert', 'icon-sm') + 'Chưa lưu được tiến độ, đang thử lại</span>'
+      : offline ? '<span class="warn">' + ic('alert', 'icon-sm') + 'Đang ngoại tuyến</span>'
+      : '<span class="ok">' + ic('check', 'icon-sm') + 'Đã lưu tiến độ lúc ' + (playing ? 'vừa xong' : '10:42') + '</span>';
+    return '<div class="info"><h1>Viết email chuyên nghiệp</h1><p class="meta" style="font-size:14px">Khoá video · 11 phút · bài 6/9 của ' + B.link('path', 'An toàn thông tin 2026', '', { id: 'p2' }) + ' · hạn 06/12</p>' +
+      '<p class="status">' + st + '<span class="num">' + ic('clock', 'icon-sm') + 'Giờ học hôm nay: ' + todayMin + ' phút</span></p></div>';
+  }
+  function outline() {
+    var items = OL.map(function (o, i) {
+      var cur = o[0] === 'now';
+      return '<li class="is-' + o[0] + '">' + B.link(o[2] || 'player', '<span class="mk num">' + (o[0] === 'done' ? ic('check', 'icon-sm') : i + 1) + '</span><span><b>' + o[1] + '</b>' + (cur ? '<span class="meta">Đang học · ' + mmss(t) + '</span>' : '') + '</span>', '').replace('<a ', '<a aria-current="' + cur + '" ') + '</li>';
+    }).join('');
+    return '<aside class="panel outline" aria-label="Nội dung chương trình"><div class="panel-head"><h2 class="panel-title">An toàn thông tin 2026</h2><span class="meta num">5/9 mục</span></div><ol class="ol">' + items + '</ol></aside>';
+  }
+  function paint() {
+    if (P.state === 'error') {
+      root.innerHTML = '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p><b style="color:var(--c-ink)">Nội dung này không thuộc gói của bạn.</b><br>Có thể nội dung đã được gỡ khỏi gói hoặc đường dẫn không đúng. Tiến độ cũ của bạn vẫn được giữ.</p>' + B.link('path', 'Về Lộ trình của tôi', 'btn btn-outline') + '</section>';
+      return;
+    }
+    if (P.state === 'noseat') {
+      root.innerHTML = '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p><b style="color:var(--c-ink)">Bạn chưa có gói học hiệu lực.</b><br>Liên hệ HR của công ty để được gắn gói. Kết quả đã học vẫn được giữ.</p>' + B.link('path', 'Về Lộ trình của tôi', 'btn btn-outline') + '</section>';
+      return;
+    }
+    var bn = offline ? '<div class="banner banner-warn" role="status">' + ic('alert') + '<p><strong>Đang ngoại tuyến.</strong> Phần video đã tải vẫn phát được; tiến độ và giờ học sẽ được gửi khi có mạng lại.</p></div>' : '';
+    root.innerHTML = '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + B.link('path', 'An toàn thông tin 2026', '', { id: 'p2' }) + ic('chevronRight', 'icon-sm') + '<span aria-current="page">Bài 6</span></nav>' +
+      bn + '<div class="pl-grid"><div>' + stage() + info() + '</div>' + outline() + '</div>';
+  }
+  paint();
+
+  function tick() {
+    t = Math.min(DUR, t + 6); seen = Math.max(seen, t);
+    /* Thật: client gửi heartbeat mỗi 30 giây khi đang phát (B38); ở đây cộng giờ học lúc xong bài. */
+    if (t >= DUR) { playing = false; done = true; clearInterval(timer); todayMin += 5; B.toast('Đã hoàn thành "Viết email chuyên nghiệp"'); }
+    paint();
+  }
+  root.addEventListener('click', function (e) {
+    if (e.target.closest('[data-play]')) { playing = !playing; if (playing) timer = setInterval(tick, 120); else clearInterval(timer); paint(); return; }
+    if (e.target.closest('[data-back]')) { t = Math.max(0, t - 10); paint(); return; }
+    if (e.target.closest('[data-replay]')) { done = false; t = 0; paint(); return; }
+    if (e.target.closest('[data-speed]')) { B.toast('Tốc độ phát: 0.75x · 1x · 1.25x · 1.5x · 2x'); return; }
+    if (e.target.closest('[data-cc]')) { B.toast('Phụ đề tiếng Việt'); return; }
+    var sc = e.target.closest('[data-scrub]');
+    if (sc) { var r = sc.getBoundingClientRect(); t = Math.max(0, Math.min(DUR, (e.clientX - r.left) / r.width * DUR)); seen = Math.max(seen, t); paint(); }
+  });
+  root.addEventListener('keydown', function (e) {
+    if (!e.target.closest('[data-scrub]')) return;
+    if (e.key === 'ArrowRight') { t = Math.min(DUR, t + 5); paint(); root.querySelector('[data-scrub]').focus(); }
+    if (e.key === 'ArrowLeft') { t = Math.max(0, t - 5); paint(); root.querySelector('[data-scrub]').focus(); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,416 @@
+{
+  "_note": "Liên kết dùng để gắn prototype trên Figma. from/to = id màn (frame Figma đặt tên <vai trò>/<màn>/<trạng thái>). label = chữ trên layer bấm được. type: navigate | overlay. Cập nhật sau mỗi đợt thiết kế.",
+  "frames": {
+    "learner/today": "learner/today.html?role=learner",
+    "hr/overview": "admin/overview.html?role=hr",
+    "manager/grading": "manager/grading.html?role=manager",
+    "manager/team": "manager/team.html?role=manager",
+    "shared/person": "shared/person.html?role=manager",
+    "ceo/summary": "ceo/summary.html?role=ceo",
+    "ceo/person": "shared/person.html?role=ceo&from=summary",
+    "hr/members": "admin/members.html?role=hr",
+    "hr/invites": "admin/members.html?role=hr&tab=invites",
+    "hr/import": "admin/members.html?role=hr&tab=import",
+    "hr/import-preview": "admin/members.html?role=hr&tab=import&step=4",
+    "hr/departments": "admin/departments.html?role=hr",
+    "hr/programs": "admin/programs.html?role=hr",
+    "hr/program-edit": "admin/program-edit.html?role=hr&id=p2",
+    "hr/assign": "admin/assign.html?role=hr",
+    "hr/assign-new": "admin/assign-new.html?role=hr",
+    "hr/reports": "admin/reports.html?role=hr",
+    "learner/path": "learner/path.html?role=learner",
+    "learner/path-detail": "learner/path.html?role=learner&id=p2",
+    "learner/library": "learner/library.html?role=learner",
+    "learner/player": "learner/player.html?role=learner",
+    "learner/player-done": "learner/player.html?role=learner&done=1",
+    "learner/quiz": "learner/quiz.html?role=learner",
+    "learner/quiz-doing": "learner/quiz.html?role=learner&view=doing",
+    "learner/quiz-result": "learner/quiz.html?role=learner&view=result",
+    "learner/submission": "learner/submission.html?role=learner",
+    "learner/submission-done": "learner/submission.html?role=learner&view=done",
+    "entry/space-picker": "entry/space-picker.html?s=list",
+    "entry/invite": "entry/invite.html?s=ok",
+    "entry/invite-done": "entry/invite.html?s=done",
+    "entry/handoff": "entry/handoff.html?s=wait",
+    "cms/orgs": "cms/orgs.html",
+    "cms/org": "cms/org.html?id=ht",
+    "cms/org-pending": "cms/org.html?id=sm",
+    "cms/org-packages": "cms/org.html?id=ht&tab=packages",
+    "cms/invites-failed": "cms/invites-failed.html"
+  },
+  "flows": [
+    {
+      "name": "Người học",
+      "start": "learner/today"
+    },
+    {
+      "name": "HR",
+      "start": "hr/overview"
+    },
+    {
+      "name": "Manager",
+      "start": "manager/grading"
+    },
+    {
+      "name": "CEO",
+      "start": "ceo/summary"
+    },
+    {
+      "name": "Vào cổng",
+      "start": "entry/space-picker"
+    },
+    {
+      "name": "Nhận lời mời",
+      "start": "entry/invite"
+    },
+    {
+      "name": "CMS",
+      "start": "cms/orgs"
+    }
+  ],
+  "links": [
+    {
+      "from": "learner/today",
+      "label": "Học tiếp",
+      "to": "learner/player",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/today",
+      "label": "Làm quiz",
+      "to": "learner/quiz",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/today",
+      "label": "Nộp lại",
+      "to": "learner/submission",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/today",
+      "label": "Lộ trình của tôi",
+      "to": "learner/path",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/today",
+      "label": "Kho học",
+      "to": "learner/library",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/overview",
+      "label": "Import nhân viên",
+      "to": "hr/import",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/overview",
+      "label": "Giao học",
+      "to": "hr/assign-new",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/overview",
+      "label": "Gửi lại",
+      "to": "hr/members",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/overview",
+      "label": "Xem bài chờ",
+      "to": "manager/grading",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/overview",
+      "label": "Xem người",
+      "to": "hr/members",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/overview",
+      "label": "Báo cáo chi tiết",
+      "to": "hr/reports",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/overview",
+      "label": "Hôm nay",
+      "to": "learner/today",
+      "type": "navigate"
+    },
+    {
+      "from": "manager/grading",
+      "label": "Gửi kết quả",
+      "to": "manager/grading",
+      "type": "navigate",
+      "note": "sang bài kế tiếp (frame trạng thái sau khi chấm)"
+    },
+    {
+      "from": "manager/grading",
+      "label": "Nhóm của tôi",
+      "to": "manager/team",
+      "type": "navigate"
+    },
+    {
+      "from": "manager/team",
+      "label": "Chấm 2 bài đang chờ",
+      "to": "manager/grading",
+      "type": "navigate"
+    },
+    {
+      "from": "manager/team",
+      "label": "Nguyễn Minh Anh",
+      "to": "shared/person",
+      "type": "navigate"
+    },
+    {
+      "from": "shared/person",
+      "label": "Nhóm của tôi",
+      "to": "manager/team",
+      "type": "navigate"
+    },
+    {
+      "from": "ceo/summary",
+      "label": "Kế toán",
+      "to": "ceo/summary",
+      "type": "navigate",
+      "note": "chọn phòng ban"
+    },
+    {
+      "from": "ceo/summary",
+      "label": "Xem",
+      "to": "ceo/person",
+      "type": "navigate"
+    },
+    {
+      "from": "ceo/person",
+      "label": "Tổng hợp",
+      "to": "ceo/summary",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/overview",
+      "label": "Phân người chấm",
+      "to": "manager/grading",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/members",
+      "label": "Import file",
+      "to": "hr/import",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/members",
+      "label": "Lời mời",
+      "to": "hr/invites",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/members",
+      "label": "Thêm một người",
+      "to": "hr/members",
+      "type": "overlay",
+      "note": "ngăn kéo Thêm một người"
+    },
+    {
+      "from": "hr/import",
+      "label": "Tiếp tục",
+      "to": "hr/import-preview",
+      "type": "navigate",
+      "note": "rút gọn bước 2–3"
+    },
+    {
+      "from": "hr/import-preview",
+      "label": "Thêm 10 người",
+      "to": "hr/members",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/programs",
+      "label": "Soạn",
+      "to": "hr/program-edit",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/programs",
+      "label": "Giao học",
+      "to": "hr/assign-new",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/program-edit",
+      "label": "Chương trình",
+      "to": "hr/programs",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/assign",
+      "label": "Tạo đợt giao",
+      "to": "hr/assign-new",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/assign-new",
+      "label": "Giao học",
+      "to": "hr/assign",
+      "type": "navigate"
+    },
+    {
+      "from": "hr/reports",
+      "label": "Xuất file",
+      "to": "hr/reports",
+      "type": "overlay",
+      "note": "ngăn kéo Xuất file"
+    },
+    {
+      "from": "hr/departments",
+      "label": "Xem bài chưa có người chấm",
+      "to": "manager/grading",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/today",
+      "label": "Học tiếp",
+      "to": "learner/player",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/path",
+      "label": "An toàn thông tin 2026",
+      "to": "learner/path-detail",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/path-detail",
+      "label": "Học tiếp",
+      "to": "learner/player",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/path-detail",
+      "label": "Làm quiz",
+      "to": "learner/quiz",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/path-detail",
+      "label": "Nộp bài",
+      "to": "learner/submission",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/player",
+      "label": "Phát",
+      "to": "learner/player-done",
+      "type": "navigate",
+      "note": "rút gọn: phát xong"
+    },
+    {
+      "from": "learner/player-done",
+      "label": "Bài tiếp theo: Bản cam kết bảo mật",
+      "to": "learner/submission",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/quiz",
+      "label": "Bắt đầu làm bài",
+      "to": "learner/quiz-doing",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/quiz-doing",
+      "label": "Nộp bài",
+      "to": "learner/quiz-result",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/quiz-result",
+      "label": "Về lộ trình",
+      "to": "learner/path-detail",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/submission",
+      "label": "Nộp bài",
+      "to": "learner/submission-done",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/library",
+      "label": "Nhận diện email lừa đảo",
+      "to": "learner/player",
+      "type": "navigate"
+    },
+    {
+      "from": "entry/space-picker",
+      "label": "Công ty Minh Hoạ An Phát",
+      "to": "learner/today",
+      "type": "navigate",
+      "note": "qua frame entry/handoff"
+    },
+    {
+      "from": "entry/space-picker",
+      "label": "Tập đoàn Minh Hoạ Hưng Thịnh",
+      "to": "hr/overview",
+      "type": "navigate"
+    },
+    {
+      "from": "entry/space-picker",
+      "label": "Xem lời mời",
+      "to": "entry/invite",
+      "type": "navigate"
+    },
+    {
+      "from": "entry/invite",
+      "label": "Chấp nhận lời mời",
+      "to": "entry/invite-done",
+      "type": "navigate"
+    },
+    {
+      "from": "entry/invite-done",
+      "label": "Vào không gian doanh nghiệp",
+      "to": "learner/today",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/today",
+      "label": "Về Cá nhân",
+      "to": "entry/space-picker",
+      "type": "navigate"
+    },
+    {
+      "from": "cms/orgs",
+      "label": "Tập đoàn Minh Hoạ Hưng Thịnh",
+      "to": "cms/org",
+      "type": "navigate"
+    },
+    {
+      "from": "cms/orgs",
+      "label": "Công ty Minh Hoạ Sao Mai",
+      "to": "cms/org-pending",
+      "type": "navigate"
+    },
+    {
+      "from": "cms/org",
+      "label": "Gói",
+      "to": "cms/org-packages",
+      "type": "navigate"
+    },
+    {
+      "from": "cms/org",
+      "label": "Doanh nghiệp",
+      "to": "cms/orgs",
+      "type": "navigate"
+    },
+    {
+      "from": "cms/orgs",
+      "label": "Lời mời lỗi",
+      "to": "cms/invites-failed",
+      "type": "navigate"
+    }
+  ]
+}

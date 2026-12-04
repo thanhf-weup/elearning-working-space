@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lộ trình của tôi · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .ob-list { list-style: none; margin: 0; padding: 4px 0 8px; }
+  .ob { display: grid; grid-template-columns: minmax(0, 1fr) 200px auto; gap: 16px; align-items: center; padding: 16px 20px; text-decoration: none; color: inherit; }
+  .ob + .ob { border-top: 1px solid var(--c-border-soft); }
+  .ob:hover { background: var(--c-surface-subtle); }
+  .ob-t { color: var(--c-ink); font-weight: 600; font-size: var(--fs-body-lg); line-height: var(--lh-body-lg); display: block; }
+  .ob-m { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-body); align-items: center; }
+  .ob-p { display: grid; gap: 6px; }
+  .ob-p .bar { height: 6px; }
+  .grp { padding: 16px 20px 4px; font-size: var(--fs-label); font-weight: 600; color: var(--c-ink); display: flex; gap: 8px; }
+  .grp .num { color: var(--c-body); font-weight: 500; }
+
+  /* Chi tiết */
+  .dt-head { padding: 24px; display: grid; gap: 16px; }
+  .dt-head h1 { font-size: var(--fs-headline); line-height: var(--lh-headline); color: var(--c-ink); }
+  .credit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 14px 16px; border-radius: var(--r-item); background: var(--c-info-tint); border: 1px solid #bae0ff; color: var(--c-ink); }
+  .credit .icon { color: var(--c-info); }
+  .steps-l { list-style: none; margin: 0; padding: 4px 8px 8px; }
+  .st { display: grid; grid-template-columns: 32px 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border-radius: var(--r-item); }
+  .st + .st { margin-top: 2px; }
+  .st.is-now { background: var(--c-primary-tint); }
+  .st-mark { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--c-border); color: var(--c-body); font-size: var(--fs-label); font-weight: 600; }
+  .st.is-done .st-mark { background: var(--c-success-deep); border-color: var(--c-success-deep); color: #fff; }
+  .st.is-now .st-mark { border-color: var(--c-primary); color: var(--c-primary); }
+  .t-ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #fff; color: var(--c-primary); border: 1px solid var(--c-border-soft); }
+  .st b { display: block; color: var(--c-ink); font-weight: 500; }
+  .st.is-done b { color: var(--c-body); }
+  .st .meta { display: block; margin-top: 2px; }
+  @media (max-width: 1023px) { .ob { grid-template-columns: minmax(0, 1fr) 160px; } .ob .go { display: none; } }
+  @media (max-width: 767px) {
+    .ob { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px 16px; }
+    .dt-head { padding: 20px 16px; }
+    .credit { grid-template-columns: auto minmax(0, 1fr); }
+    .credit .btn { grid-column: 2; justify-self: start; }
+    .st { grid-template-columns: 28px 36px minmax(0, 1fr); padding: 10px 8px; }
+    .st .st-go { grid-column: 3; justify-self: start; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon;
+  var id = B.qs.get('id');
+  B.mount({ page: 'path', defaultRole: 'learner', bottomNav: true });
+  var root = document.querySelector('[data-page-root]');
+  var noSeat = P.state === 'noseat' || P.access === 'read_only';
+  var credited = false;
+
+  var OBS = [
+    { id: 'p2', g: 'open', name: 'An toàn thông tin 2026', due: '06/12/2026', tag: ['soon', 'Còn 2 ngày'], by: 'Phòng Nhân sự', done: 5, total: 9, credit: true },
+    { id: 'p3', g: 'open', name: 'Chăm sóc khách hàng Q4', due: '20/12/2026', tag: ['muted', 'Còn 16 ngày'], by: 'Trần Quốc Bảo', done: 3, total: 12 },
+    { id: 'p5', g: 'done', name: 'Hội nhập nhân viên mới', due: '25/11/2026', tag: ['ok', 'Hoàn thành 22/11'], by: 'Phòng Nhân sự', done: 5, total: 5 },
+    { id: 'p9', g: 'disc', name: 'Đọc hiểu báo cáo tài chính cơ bản', due: '31/01/2027', tag: ['muted', 'Ngừng cấp nội dung'], by: 'Phòng Nhân sự', done: 2, total: 6 }
+  ];
+  if (P.scale === 'large') OBS.splice(0, 0, { id: 'p1', g: 'late', name: 'Tuân thủ bắt buộc 2026', due: '30/11/2026', tag: ['late', 'Quá hạn 4 ngày'], by: 'Phòng Nhân sự', done: 3, total: 6 });
+
+  var ITEMS = [
+    ['done', 'video', 'Nhận diện email lừa đảo', 'Khoá video · 9 phút', 'Xong 28/11'],
+    ['done', 'video', 'Mật khẩu mạnh và xác thực hai lớp', 'Khoá video · 12 phút', 'Xong 29/11'],
+    ['done', 'book', 'Sổ tay an toàn dữ liệu cho nhân viên văn phòng', 'Sách điện tử · 64 trang', 'Xong 01/12'],
+    ['done', 'headphones', 'Bảo mật khi làm việc từ xa', 'Sách nói · 18 phút', 'Xong 02/12'],
+    ['done', 'headphones', 'Tư duy phản biện trong công việc', 'Sách nói · 22 phút', 'Xong 03/12'],
+    ['now', 'video', 'Viết email chuyên nghiệp', 'Khoá video · 11 phút', 'Đang ở 04:12'],
+    ['todo', 'upload', 'Bài tập: Bản cam kết bảo mật thông tin', 'Nộp tệp PDF · Manager chấm', 'Bắt buộc'],
+    ['todo', 'video', 'Quy định phòng cháy chữa cháy tại văn phòng', 'Khoá video · 15 phút', 'Tuỳ chọn'],
+    ['todo', 'quiz', 'Quiz cuối khoá: An toàn thông tin', '20 câu · đạt từ 80% · còn 3 lần · 30 phút', 'Bắt buộc']
+  ];
+
+  function list() {
+    var groups = [['late', 'Quá hạn'], ['open', 'Đang học'], ['done', 'Đã hoàn thành'], ['disc', 'Ngừng cấp nội dung']];
+    var body = groups.map(function (g) {
+      var L = OBS.filter(function (o) { return o.g === g[0]; });
+      if (!L.length) return '';
+      return '<div class="grp">' + g[1] + ' <span class="num">' + L.length + '</span></div><ul class="ob-list">' + L.map(function (o) {
+        var pct = Math.round(o.done / o.total * 100);
+        return '<li>' + B.link('path', '<span style="min-width:0"><span class="ob-t">' + o.name + '</span><span class="ob-m"><span class="tag tag-' + o.tag[0] + '">' + o.tag[1] + '</span><span class="num">Hạn ' + o.due + '</span><span>Giao bởi ' + o.by + '</span>' +
+          (o.credit && !credited ? '<span class="tag tag-info">Có thể dùng kết quả đã có</span>' : '') + '</span></span>' +
+          '<span class="ob-p"><span class="meta num">' + o.done + '/' + o.total + ' mục</span><span class="bar"><span class="fill" style="width:' + pct + '%' + (o.g === 'done' ? ';background:var(--c-success-deep)' : '') + '"></span></span></span>' +
+          '<span class="go btn btn-link">' + (o.g === 'done' || o.g === 'disc' ? 'Xem' : 'Tiếp tục') + ic('chevronRight', 'icon-sm') + '</span>', 'ob', { id: o.id }) + '</li>';
+      }).join('') + '</ul>';
+    }).join('');
+    return '<div class="page-head"><div><h1 class="page-title">Lộ trình của tôi</h1><p class="page-sub">Nhiệm vụ công ty giao. Học tự chọn ở Kho học không tính vào đây.</p></div></div>' +
+      (noSeat ? '<div class="banner banner-error">' + ic('lock') + '<p><strong>Bạn chưa có gói học hiệu lực.</strong> Bạn vẫn xem được kết quả đã có; liên hệ HR để học tiếp.</p></div>' : '') +
+      '<section class="panel">' + body + '</section>';
+  }
+
+  function detail() {
+    var o = OBS.filter(function (x) { return x.id === id; })[0] || OBS[0];
+    var items = ITEMS.map(function (x, i) {
+      var st = credited && i === 5 ? 'done' : x[0];
+      var go = noSeat || o.g === 'disc' ? '' : st === 'now' ? B.link(x[1] === 'quiz' ? 'quiz' : 'player', ic('play', 'icon-sm') + 'Học tiếp', 'btn btn-primary st-go')
+        : st === 'todo' ? B.link(x[1] === 'quiz' ? 'quiz' : x[1] === 'upload' ? 'submission' : 'player', x[1] === 'quiz' ? 'Làm quiz' : x[1] === 'upload' ? 'Nộp bài' : 'Học', 'btn btn-outline st-go')
+        : B.link('player', 'Xem lại', 'btn btn-link st-go');
+      return '<li class="st is-' + st + '"><span class="st-mark num" aria-hidden="true">' + (st === 'done' ? ic('check', 'icon-sm') : i + 1) + '</span><span class="t-ico">' + ic(x[1]) + '</span>' +
+        '<span style="min-width:0"><b>' + x[2] + '</b><span class="meta">' + x[3] + ' · ' + (st === 'done' && credited && i === 5 ? 'Công nhận kết quả cũ' : x[4]) + '</span></span>' + go + '</li>';
+    }).join('');
+    var doneN = ITEMS.filter(function (x, i) { return x[0] === 'done' || (credited && i === 5); }).length;
+    var credit = o.credit && !credited && !noSeat ? '<div class="credit">' + ic('info') + '<span><b style="font-weight:600">Bạn đã học "Viết email chuyên nghiệp" ở không gian Cá nhân trước ngày được giao.</b><span class="meta" style="display:block">Dùng kết quả đó để tính hoàn thành mục này. Quiz và bài tập vẫn phải làm mới.</span></span><button class="btn btn-outline" type="button" data-credit>Dùng kết quả đã có</button></div>' : '';
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + '<span aria-current="page">' + o.name + '</span></nav>' +
+      '<section class="panel dt-head"><div><h1>' + o.name + '</h1><p class="ob-m" style="font-size:14px"><span class="tag tag-' + o.tag[0] + '">' + o.tag[1] + '</span><span class="num">Hạn ' + o.due + '</span><span>Giao bởi ' + o.by + '</span></p></div>' +
+      '<div class="ob-p" style="max-width:480px"><span class="meta num">Đã xong ' + doneN + '/' + ITEMS.length + ' mục · hoàn thành khi xong 5 mục bắt buộc và đạt quiz</span><span class="bar"><span class="fill" style="width:' + Math.round(doneN / ITEMS.length * 100) + '%"></span></span></div>' + credit + '</section>' +
+      '<section class="panel" style="margin-top:24px"><div class="panel-head"><h2 class="panel-title">Thứ tự khuyến nghị</h2><span class="meta">Học theo thứ tự nào cũng được</span></div><ol class="steps-l">' + items + '</ol></section>';
+  }
+
+  function paint() {
+    if (P.state === 'loading') { root.innerHTML = '<div class="panel" style="padding:20px;display:grid;gap:14px" aria-busy="true">' + [1, 2, 3].map(function () { return '<div class="skel" style="height:44px"></div>'; }).join('') + '</div>'; return; }
+    if (P.state === 'error') { root.innerHTML = '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được lộ trình.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>'; return; }
+    if (P.state === 'empty') { root.innerHTML = '<div class="page-head"><h1 class="page-title">Lộ trình của tôi</h1></div><section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Công ty chưa giao chương trình nào cho bạn. Trong lúc chờ, bạn có thể học tự chọn ở Kho học.</p>' + B.link('library', ic('library', 'icon-sm') + 'Xem Kho học', 'btn btn-outline') + '</section>'; return; }
+    root.innerHTML = id ? detail() : list();
+  }
+  paint();
+  root.addEventListener('click', function (e) {
+    if (e.target.closest('[data-credit]')) { credited = true; paint(); B.toast('Đã công nhận kết quả cũ cho "Viết email chuyên nghiệp" (lưu nguồn và thời điểm)'); }
+  });
+})();
+</script>
+</body>
+</html>

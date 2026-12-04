@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giao học · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .b-name { color: var(--c-ink); font-weight: 600; display: block; }
+  .b-sub { font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-body); display: block; margin-top: 2px; }
+  .prog-cell { display: grid; grid-template-columns: 100px auto; gap: 8px; align-items: center; }
+  .unas { background: var(--c-surface-subtle); }
+  .unas td { padding: 14px 20px 16px; }
+  .unas-list { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .unas-list span { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: var(--r-pill); background: #fff; border: 1px solid var(--c-border-soft); color: var(--c-ink); }
+  .unas-list .avatar { width: 24px; height: 24px; font-size: 10px; }
+  .running { display: grid; gap: 6px; min-width: 140px; }
+  .running .bar { height: 6px; }
+  .cards { display: none; list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 1279px) { .as-table th:nth-child(4), .as-table td:nth-child(4) { display: none; } }
+  @media (max-width: 767px) {
+    .table-wrap { display: none; }
+    .cards { display: block; }
+    .card { padding: 14px 16px; display: grid; gap: 8px; }
+    .card + .card { border-top: 1px solid var(--c-border-soft); }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, n = D.n;
+  var shell = B.mount({ page: 'assign', defaultRole: 'hr' });
+  var root = shell.root;
+  var ro = P.access === 'read_only', setup = P.access === 'setup_only';
+  var open = B.qs.get('open');
+
+  var BATCHES = D.big ? [
+    { id: 'b6', prog: 'Hội nhập nhân viên mới', v: 4, to: '12 người (chọn từng người)', n: 12, skip: 0, due: '30 ngày từ lúc giao', by: 'Phạm Minh Châu', at: '04/12 09:12', running: 7 },
+    { id: 'b2', prog: 'An toàn thông tin 2026', v: 2, to: 'Toàn doanh nghiệp', n: 581, skip: 19, due: '06/12/2026', by: 'Phạm Minh Châu', at: '16/11 14:00', p: [337, 196, 48], unas: 5 },
+    { id: 'b1', prog: 'Tuân thủ bắt buộc 2026', v: 3, to: 'Toàn doanh nghiệp', n: 581, skip: 19, due: '30/11/2026', by: 'Phạm Minh Châu', at: '02/11 10:30', p: [402, 121, 58], unas: 3 },
+    { id: 'b4', prog: 'Kỹ năng mềm khối văn phòng', v: 1, to: '5 phòng ban', n: 307, skip: 2, due: '31/01/2027', by: 'Phạm Minh Châu', at: '21/10 16:45', p: [96, 168, 43], unas: 0 },
+    { id: 'b3', prog: 'Chăm sóc khách hàng Q4', v: 1, to: 'Chăm sóc khách hàng, Kinh doanh miền Nam', n: 226, skip: 0, due: '20/12/2026', by: 'Trần Quốc Bảo', at: '06/10 08:20', p: [118, 71, 37], unas: 2 },
+    { id: 'b5', prog: 'Hội nhập nhân viên mới', v: 3, to: '41 người (chọn từng người)', n: 41, skip: 0, due: '30 ngày từ lúc giao', by: 'Phạm Minh Châu', at: '01/10 09:00', p: [22, 15, 4], unas: 0 }
+  ] : [
+    { id: 'b2', prog: 'An toàn thông tin 2026', v: 2, to: 'Toàn doanh nghiệp', n: 38, skip: 2, due: '06/12/2026', by: 'Phạm Minh Châu', at: '16/11 14:00', p: [24, 10, 4], unas: 2 },
+    { id: 'b3', prog: 'Chăm sóc khách hàng Q4', v: 1, to: 'Chăm sóc khách hàng', n: 12, skip: 0, due: '20/12/2026', by: 'Trần Quốc Bảo', at: '06/10 08:20', p: [5, 6, 1], unas: 0 },
+    { id: 'b5', prog: 'Hội nhập nhân viên mới', v: 4, to: '6 người (chọn từng người)', n: 6, skip: 0, due: '30 ngày từ lúc giao', by: 'Phạm Minh Châu', at: '25/11 09:00', p: [2, 4, 0], unas: 0 }
+  ];
+  var UNAS_PEOPLE = D.people.filter(function (p) { return p.status === 'active'; }).slice(-6);
+
+  function prog(b) {
+    if (b.running) return '<div class="running"><span class="meta num">Đang giao ' + b.running + '/' + b.n + '</span><div class="bar"><span class="fill" style="width:' + Math.round(b.running / b.n * 100) + '%"></span></div></div>';
+    var t = b.p[0] + b.p[1] + b.p[2], w = function (x) { return (x / t * 100).toFixed(1) + '%'; };
+    return '<div class="prog-cell"><span class="mini-bar" role="img" aria-label="' + b.p[0] + ' hoàn thành, ' + b.p[1] + ' trong hạn, ' + b.p[2] + ' quá hạn"><span class="c-done" style="width:' + w(b.p[0]) + '"></span><span class="c-open" style="width:' + w(b.p[1]) + '"></span><span class="c-late" style="width:' + w(b.p[2]) + '"></span></span><span class="num">' + Math.round(b.p[0] / t * 100) + '%</span></div>';
+  }
+  function unasCell(b) {
+    if (b.running) return '<span class="tag tag-info">Đang giao</span>';
+    if (!b.unas) return '<span class="meta">—</span>';
+    return B.link('assign', b.unas + ' người', 'btn btn-link', open === b.id ? {} : { open: b.id }).replace('<a ', '<a aria-expanded="' + (open === b.id) + '" ');
+  }
+  function unasRow(b) {
+    var ppl = UNAS_PEOPLE.slice(0, b.unas);
+    return '<tr class="unas"><td colspan="7"><b style="color:var(--c-ink)">' + b.unas + ' người vào phòng ban sau ngày giao, chưa có nhiệm vụ "' + b.prog + '"</b>' +
+      '<div class="unas-list">' + ppl.map(function (p) { return '<span><span class="avatar">' + D.initials(p.name) + '</span>' + p.name + ' · ' + p.deptName + '</span>'; }).join('') + '</div>' +
+      (ro ? '' : '<button class="btn btn-primary" type="button" data-toast="Đã tạo đợt giao bổ sung cho ' + b.unas + ' người, cùng hạn với đợt gốc">Giao bổ sung cho ' + b.unas + ' người</button>') + '</td></tr>';
+  }
+  function render() {
+    var head = '<div class="page-head"><div><h1 class="page-title">Giao học</h1><p class="page-sub">' + BATCHES.length + ' đợt giao · mỗi đợt giữ phiên bản chương trình lúc giao</p></div>' +
+      (ro || setup ? '' : B.link('assignNew', ic('plus', 'icon-sm') + 'Tạo đợt giao', 'btn btn-primary')) + '</div>';
+    var note = setup ? '<div class="banner banner-info">' + ic('info') + '<p><strong>Chưa giao học được ở giai đoạn thiết lập.</strong> Chuẩn bị chương trình trước; sau khi WeUp bàn giao, bạn tạo đợt giao ở đây.</p></div>' : '';
+    if (P.state === 'loading') return head + '<div class="panel" style="padding:20px;display:grid;gap:12px" aria-busy="true">' + [1, 2, 3].map(function () { return '<div class="skel" style="height:48px"></div>'; }).join('') + '</div>';
+    if (P.state === 'error') return head + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được danh sách đợt giao.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    if (P.state === 'empty' || setup) return head + note + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Chưa có đợt giao nào. Chọn một chương trình đã phát hành, chọn phòng ban hoặc từng người, đặt hạn rồi giao.</p>' +
+      (setup ? B.link('programs', 'Chuẩn bị chương trình', 'btn btn-outline') : B.link('assignNew', ic('plus', 'icon-sm') + 'Tạo đợt giao đầu tiên', 'btn btn-primary')) + '</section>';
+    var rows = BATCHES.map(function (b) {
+      return '<tr><td><span class="b-name">' + b.prog + ' <span class="tag tag-muted">v' + b.v + '</span></span><span class="b-sub">' + b.to + '</span></td>' +
+        '<td class="r num">' + n(b.n) + (b.skip ? '<span class="b-sub">bỏ qua ' + b.skip + '</span>' : '') + '</td><td class="num">' + b.due + '</td>' +
+        '<td><span class="b-sub" style="margin:0">' + b.by + '</span><span class="b-sub num">' + b.at + '</span></td><td>' + prog(b) + '</td><td>' + unasCell(b) + '</td>' +
+        '<td class="r">' + (ro || b.running ? '' : '<button class="btn btn-link" type="button" data-toast="Chi tiết đợt giao: danh sách nhiệm vụ, đổi hạn theo người, gỡ nhiệm vụ (có lịch sử)">Chi tiết</button>') + '</td></tr>' +
+        (open === b.id && b.unas ? unasRow(b) : '');
+    }).join('');
+    var cards = BATCHES.map(function (b) {
+      return '<li class="card"><span class="b-name">' + b.prog + ' <span class="tag tag-muted">v' + b.v + '</span></span><span class="b-sub">' + b.to + ' · ' + n(b.n) + ' người · hạn ' + b.due + '</span>' + prog(b) +
+        (b.unas ? '<span class="tag tag-soon" style="justify-self:start">' + b.unas + ' người chưa được giao</span>' : '') + '</li>';
+    }).join('');
+    return head + '<section class="panel"><div class="table-wrap"><table class="table as-table"><thead><tr><th>Đợt giao</th><th class="r">Người nhận</th><th>Hạn</th><th>Người giao</th><th>Hoàn thành</th><th>Chưa được giao</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div><ul class="cards">' + cards + '</ul></section>' +
+      '<p class="help" style="margin-top:12px">"Chưa được giao" là người vào phòng ban sau ngày giao. Người rời phòng ban vẫn giữ nhiệm vụ đã nhận.</p>';
+  }
+  root.innerHTML = render();
+  document.addEventListener('click', function (e) { var t = e.target.closest('[data-toast]'); if (t) { e.preventDefault(); B.toast(t.getAttribute('data-toast')); } });
+})();
+</script>
+</body>
+</html>

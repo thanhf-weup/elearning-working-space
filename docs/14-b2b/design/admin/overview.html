@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tổng quan · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .stack { display: grid; gap: var(--s-lg); }
+  .head-actions { display: flex; gap: var(--s-sm); flex-wrap: wrap; }
+
+  /* Việc cần xử lý */
+  .todo-list { list-style: none; margin: 0; padding: 4px 0 var(--s-xs); }
+  .todo {
+    display: grid; grid-template-columns: 40px 64px minmax(0, 1fr) auto; gap: var(--s-md); align-items: center;
+    padding: var(--s-sm) 20px; min-height: 68px;
+  }
+  .todo + .todo { border-top: 1px solid var(--c-border-soft); }
+  .todo-ico { width: 40px; height: 40px; border-radius: var(--r-item); display: grid; place-items: center; }
+  .sev-high .todo-ico { background: var(--c-error-tint); color: var(--c-error-deep); }
+  .sev-mid .todo-ico { background: var(--c-warning-tint); color: var(--c-warning-deep); }
+  .sev-low .todo-ico { background: var(--c-primary-tint); color: var(--c-primary); }
+  .todo-n { font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 700; color: var(--c-ink); text-align: right; }
+  .sev-high .todo-n { color: var(--c-error-deep); }
+  .todo-text b { display: block; color: var(--c-ink); font-weight: 600; }
+  .todo-text span { display: block; margin-top: 2px; font-size: var(--fs-label); line-height: var(--lh-label); color: var(--c-body); }
+  .todo-done { display: flex; align-items: center; gap: var(--s-sm); padding: var(--s-md) 20px 20px; color: var(--c-ink); font-weight: 500; }
+  .todo-done .icon { color: var(--c-success-deep); }
+
+  /* Checklist thiết lập */
+  .steps { list-style: none; margin: 0; padding: 4px 0 var(--s-xs); counter-reset: step; }
+  .step { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: var(--s-md); align-items: center; padding: var(--s-sm) 20px; min-height: 64px; }
+  .step + .step { border-top: 1px solid var(--c-border-soft); }
+  .step-mark { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--c-border); color: var(--c-body); font-weight: 600; }
+  .step.is-done .step-mark { border-color: var(--c-success-deep); background: var(--c-success-deep); color: #fff; }
+  .step.is-wait .step-mark { border-style: dashed; }
+  .step b { display: block; color: var(--c-ink); font-weight: 600; }
+  .step.is-done b { color: var(--c-body); font-weight: 500; }
+  .step span.meta { display: block; margin-top: 2px; }
+
+  /* Chỗ theo gói */
+  .pkg-legend { display: flex; gap: var(--s-md); flex-wrap: wrap; font-size: var(--fs-label); color: var(--c-body); }
+  .pkg-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .pkg {
+    display: grid; grid-template-columns: minmax(180px, 1.1fr) minmax(220px, 2fr) 260px auto; gap: var(--s-lg); align-items: center;
+    padding: var(--s-md) 20px;
+  }
+  .pkg + .pkg { border-top: 1px solid var(--c-border-soft); }
+  .pkg-name b { display: block; color: var(--c-ink); font-weight: 600; }
+  .pkg-name span { display: block; margin-top: 2px; font-size: var(--fs-label); color: var(--c-body); }
+  .seat { position: relative; padding-top: 18px; }
+  .seat-track { position: relative; height: 12px; border-radius: 6px; background: var(--c-surface-layout); display: flex; overflow: hidden; }
+  .seat-track span { height: 100%; }
+  .s-active { background: var(--c-primary); }
+  .s-invited { background: var(--c-primary-200); }
+  .s-paused { background: #8c8fa3; }
+  .s-over { background: repeating-linear-gradient(-45deg, var(--c-error) 0 4px, #f58a80 4px 8px); }
+  .seat-cap { position: absolute; top: 12px; bottom: -6px; width: 2px; background: var(--c-ink); border-radius: 1px; }
+  .seat-cap em { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11px; line-height: 12px; color: var(--c-ink); white-space: nowrap; }
+  .pkg-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s-xs); text-align: right; }
+  .pkg-nums b { display: block; color: var(--c-ink); font-weight: 600; font-size: var(--fs-body-lg); line-height: var(--lh-body-lg); }
+  .pkg-nums span { font-size: var(--fs-label); color: var(--c-body); }
+  .pkg-nums .is-over b { color: var(--c-error-deep); }
+  .activation { display: flex; align-items: center; gap: var(--s-sm); flex-wrap: wrap; padding: var(--s-sm) 20px var(--s-md); border-top: 1px solid var(--c-border-soft); color: var(--c-ink); }
+  .activation .bar { width: 160px; }
+
+  /* Tiến độ + giờ học */
+  .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--s-lg); align-items: start; }
+  .split { height: 14px; border-radius: 7px; overflow: hidden; display: flex; background: var(--c-surface-layout); }
+  .split span { height: 100%; }
+  .o-done { background: var(--c-success-deep); }
+  .o-open { background: var(--c-primary-200); }
+  .o-late { background: var(--c-error); }
+  .split-legend { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: var(--s-lg); margin-top: var(--s-sm); }
+  .split-legend div { display: grid; gap: 2px; }
+  .split-legend span { font-size: var(--fs-label); color: var(--c-body); }
+  .split-legend span i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .split-legend b { color: var(--c-ink); font-size: var(--fs-body-lg); font-weight: 600; }
+  .prog-table { margin-top: var(--s-md); }
+  .prog-table td .split { height: 8px; min-width: 100px; }
+  .weeks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; align-items: end; height: 150px; margin-top: var(--s-md); }
+  .wk { display: grid; gap: 6px; justify-items: center; align-content: end; height: 100%; }
+  .wk-bar { width: 100%; max-width: 32px; border-radius: 6px 6px 2px 2px; background: var(--c-primary-500); }
+  .wk.is-now .wk-bar { background: repeating-linear-gradient(-45deg, var(--c-primary-200) 0 4px, var(--c-primary-tint) 4px 8px); box-shadow: inset 0 0 0 1px var(--c-primary-200); }
+  .wk-v { font-size: 11px; line-height: 14px; color: var(--c-ink); font-weight: 500; }
+  .wk-n { font-size: 11px; line-height: 14px; color: var(--c-body); }
+  .hours-sum { display: flex; gap: var(--s-lg); flex-wrap: wrap; }
+  .hours-sum div { display: grid; gap: 2px; }
+  .hours-sum b { color: var(--c-ink); font-size: var(--fs-title); line-height: var(--lh-title); font-weight: 700; }
+  .hours-sum span { font-size: var(--fs-label); color: var(--c-body); }
+
+  /* Bố cục theo bề rộng: >= 1536px hai cột (ưu tiên bên trái); hẹp hơn thì xếp dọc. */
+  .ov-grid { display: grid; gap: var(--s-lg); align-items: start; }
+  .ov-main, .ov-side > * { container-type: inline-size; }
+  @media (min-width: 1536px) {
+    .ov-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+    .ov-side.two { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 1279px) {
+    .two { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Gói xếp 2 hàng khi khối hẹp hơn 860px (đo theo khối, không theo cửa sổ). */
+  @container (max-width: 860px) {
+    .pkg { grid-template-columns: minmax(0, 1fr) 240px auto; gap: 4px var(--s-md); }
+    .pkg .pkg-nums { grid-column: 2; grid-row: 1; }
+    .pkg .pkg-go { grid-column: 3; grid-row: 1; }
+    .pkg .seat { grid-column: 1 / -1; grid-row: 2; }
+  }
+  @container (max-width: 520px) {
+    .pkg { grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-sm) var(--s-md); }
+    .pkg .pkg-go { grid-column: 2; grid-row: 1; }
+    .pkg .seat { grid-column: 1 / -1; grid-row: 2; }
+    .pkg .pkg-nums { grid-column: 1 / -1; grid-row: 3; text-align: left; max-width: 360px; }
+  }
+  @container (max-width: 560px) {
+    .prog-table th:nth-child(2), .prog-table td:nth-child(2) { display: none; }
+  }
+  @media (max-width: 767px) {
+    .todo { grid-template-columns: 40px minmax(0, 1fr); padding: var(--s-sm) var(--s-md); gap: var(--s-xs) var(--s-sm); align-items: start; }
+    .todo-n { display: none; }
+    .todo-n-m { display: inline !important; }
+    .todo .btn { grid-column: 2; justify-self: start; }
+    .step { grid-template-columns: 32px minmax(0, 1fr); padding: var(--s-sm) var(--s-md); }
+    .step .btn { grid-column: 2; justify-self: start; }
+    .pkg { padding: var(--s-md); }
+    .prog-table th:nth-child(3), .prog-table td:nth-child(3) { display: none; }
+    .head-actions { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon;
+  var shell = B.mount({
+    page: 'overview', defaultRole: 'hr'
+  });
+  var root = shell.root, org = shell.org;
+  var big = P.scale === 'large';
+  var ro = P.access === 'read_only', setup = P.access === 'setup_only';
+  function n(x) { return x.toLocaleString('vi-VN'); }
+
+  /* ---------------- Dữ liệu minh hoạ ---------------- */
+  /* Số chỗ lấy từ dữ liệu dùng chung (khớp với Nhân sự). */
+  var PKGS = DEMO.packages.map(function (k) {
+    var st = DEMO.seats(k.id);
+    var p = { name: k.name, until: k.until, bought: k.bought, active: st.active, invited: st.invited, paused: st.paused };
+    if (st.held > k.bought) { p.overDays = 9; p.lockOn = '13/12/2026'; }
+    return p;
+  });
+  var TODO = big ? [
+    { sev: 'high', icon: 'seat', n: 1, t: 'Gói vượt số chỗ', d: 'Gói Khối Văn phòng đang giữ 312/300 chỗ, ngừng cấp quyền học sau 9 ngày', go: 'Xem người trong gói', page: 'members' },
+    { sev: 'high', icon: 'fileX', n: 17, t: 'Dòng import lỗi', d: 'File nhan-su-dot-2.xlsx, tải lên 03/12 lúc 15:20', go: 'Xem và tải file lỗi', page: 'members' },
+    { sev: 'mid', icon: 'mailX', n: 14, t: 'Lời mời gửi lỗi', d: 'Email không gửi được hoặc bị từ chối', go: 'Gửi lại', page: 'members' },
+    { sev: 'mid', icon: 'inbox', n: 4, t: 'Bài chưa có người chấm', d: 'Người nộp chưa thuộc phòng ban nào có Manager', go: 'Phân người chấm', page: 'grading' },
+    { sev: 'mid', icon: 'hourglass', n: 9, t: 'Bài chờ chấm quá 3 ngày', d: 'Cũ nhất nộp ngày 26/11', go: 'Xem bài chờ', page: 'grading' },
+    { sev: 'low', icon: 'userX', n: 23, t: 'Người chưa có gói', d: 'Đã là thành viên nhưng chưa học được nội dung nào', go: 'Gắn gói', page: 'members' }
+  ] : [
+    { sev: 'mid', icon: 'mailX', n: 2, t: 'Lời mời gửi lỗi', d: 'Email không gửi được hoặc bị từ chối', go: 'Gửi lại', page: 'members' },
+    { sev: 'mid', icon: 'hourglass', n: 1, t: 'Bài chờ chấm quá 3 ngày', d: 'Nộp ngày 30/11, chờ Trần Quốc Bảo', go: 'Xem bài chờ', page: 'grading' }
+  ];
+  var OBL = big ? { done: 1206, open: 734, late: 244 } : { done: 71, open: 43, late: 12 };
+  var PROGRAMS = big ? [
+    ['Tuân thủ bắt buộc 2026', 581, 402, 121, 58],
+    ['An toàn thông tin 2026', 581, 337, 196, 48],
+    ['Chăm sóc khách hàng Q4', 226, 118, 71, 37],
+    ['Kỹ năng mềm khối văn phòng', 307, 96, 168, 43],
+    ['Hội nhập nhân viên mới', 41, 22, 15, 4]
+  ] : [
+    ['An toàn thông tin 2026', 38, 24, 10, 4],
+    ['Chăm sóc khách hàng Q4', 12, 5, 6, 1],
+    ['Hội nhập nhân viên mới', 6, 2, 4, 0]
+  ];
+  var WEEKS = big ? [612, 590, 655, 701, 688, 742, 769, 403] : [31, 28, 35, 40, 38, 44, 47, 22];
+  var WEEK_LABELS = ['12/10', '19/10', '26/10', '02/11', '09/11', '16/11', '23/11', '30/11'];
+  var ACTIVE = DEMO.people.filter(function (p) { return p.status === 'active'; }).length;
+  var INVITED_TOTAL = ACTIVE + DEMO.people.filter(function (p) { return p.status === 'invited'; }).length;
+
+  /* ---------------- Khối ---------------- */
+  function head() {
+    var acts = ro
+      ? B.link('reports', ic('download', 'icon-sm') + 'Xuất báo cáo', 'btn btn-outline')
+      : B.link('members', ic('upload', 'icon-sm') + 'Import nhân viên', 'btn btn-outline') +
+        (setup ? '' : B.link('assign', ic('send', 'icon-sm') + 'Giao học', 'btn btn-primary'));
+    return '<div class="page-head"><div><h1 class="page-title">Tổng quan</h1>' +
+      '<p class="page-sub">' + org.name + ' · ' + n(org.people) + ' thành viên · số liệu cập nhật lúc 08:30</p></div>' +
+      '<div class="head-actions">' + acts + '</div></div>';
+  }
+
+  function overBanner() {
+    var p = PKGS.filter(function (x) { return x.overDays; })[0];
+    if (!p || setup) return '';
+    var held = p.active + p.invited + p.paused;
+    return '<div class="banner banner-error" role="alert">' + ic('alert') + '<p><strong>' + p.name + ' vượt ' + (held - p.bought) + ' chỗ, sẽ ngừng cấp quyền học sau ' + p.overDays + ' ngày (' + p.lockOn + ').</strong> ' +
+      'Gỡ bớt người khỏi gói hoặc liên hệ WeUp để tăng số chỗ. ' + B.link('members', 'Xem ' + held + ' người trong gói') + '</p></div>';
+  }
+
+  function todoBlock() {
+    var title = '<div class="panel-head"><h2 class="panel-title">Việc cần xử lý</h2>' +
+      (P.state === 'empty' ? '' : '<span class="meta num">' + TODO.length + ' loại việc</span>') + '</div>';
+    if (P.state === 'empty') {
+      return '<section class="panel">' + title + '<div class="todo-done">' + ic('checkCircle') + 'Đã xử lý hết. Không có việc nào đang chờ bạn.</div></section>';
+    }
+    var rows = TODO.map(function (t) {
+      return '<li class="todo sev-' + t.sev + '"><span class="todo-ico">' + ic(t.icon) + '</span>' +
+        '<span class="todo-n num">' + n(t.n) + '</span>' +
+        '<span class="todo-text"><b><i class="todo-n-m num" style="display:none;font-style:normal">' + n(t.n) + ' · </i>' + t.t + '</b><span>' + t.d + '</span></span>' +
+        (ro ? '' : B.link(t.page, t.go + ic('arrowRight', 'icon-sm'), 'btn btn-outline')) + '</li>';
+    }).join('');
+    return '<section class="panel" aria-label="Việc cần xử lý">' + title + '<ul class="todo-list">' + rows + '</ul></section>';
+  }
+
+  function checklist() {
+    var S = [
+      { st: 'done', t: 'Tạo phòng ban', d: 'Đã có 4 phòng ban', go: 'Xem phòng ban', page: 'departments' },
+      { st: 'todo', t: 'Import nhân viên', d: 'Tải file Excel theo mẫu, tối đa 1.000 dòng mỗi lần', go: 'Import nhân viên', page: 'members', primary: true },
+      { st: 'todo', t: 'Tạo chương trình đầu tiên', d: 'Chọn nội dung từ gói của doanh nghiệp', go: 'Tạo chương trình', page: 'programs' },
+      { st: 'wait', t: 'Chờ WeUp bàn giao', d: 'Nhân viên nhận lời mời khi WeUp xác nhận bàn giao. Bạn không cần làm gì ở bước này.' }
+    ];
+    var rows = S.map(function (s, i) {
+      var mark = s.st === 'done' ? ic('check', 'icon-sm') : (i + 1);
+      var btn = s.page ? B.link(s.page, s.go, 'btn ' + (s.primary ? 'btn-primary' : 'btn-outline')) : '<span class="tag tag-muted">Phía WeUp</span>';
+      if (s.st === 'done') btn = B.link(s.page, s.go, 'btn btn-link');
+      return '<li class="step is-' + s.st + '"><span class="step-mark num" aria-hidden="true">' + mark + '</span>' +
+        '<span><b>' + s.t + (s.st === 'done' ? '<span class="sr-only"> (đã xong)</span>' : '') + '</b><span class="meta">' + s.d + '</span></span>' + btn + '</li>';
+    }).join('');
+    return '<section class="panel" aria-label="Thiết lập doanh nghiệp"><div class="panel-head"><h2 class="panel-title">Thiết lập doanh nghiệp</h2><span class="meta num">1/3 bước của bạn đã xong</span></div>' +
+      '<ol class="steps">' + rows + '</ol></section>';
+  }
+
+  function seatsBlock() {
+    var rows = PKGS.map(function (p) {
+      var held = p.active + p.invited + p.paused;
+      var scale = Math.max(p.bought, held);
+      var over = Math.max(0, held - p.bought);
+      var pct = function (x) { return (x / scale * 100).toFixed(2) + '%'; };
+      /* Thanh theo số chỗ đang giữ; phần vượt quá số chỗ đã mua phủ sọc đỏ. */
+      var segs = '<span class="s-active" style="width:' + pct(p.active) + '"></span>' +
+        '<span class="s-invited" style="width:' + pct(p.invited) + '"></span>' +
+        '<span class="s-paused" style="width:' + pct(p.paused) + '"></span>' +
+        (over ? '<span class="s-over" style="position:absolute;top:0;bottom:0;right:0;width:' + pct(over) + '"></span>' : '');
+      var cap = over ? '<span class="seat-cap" style="left:calc(' + pct(p.bought) + ' - 1px)"><em class="num">' + p.bought + ' chỗ đã mua</em></span>' : '';
+      var label = p.name + ': đang giữ ' + held + ' trên ' + p.bought + ' chỗ (' + p.active + ' đang học, ' + p.invited + ' lời mời, ' + p.paused + ' tạm ngưng)' + (over ? ', vượt ' + over : '');
+      return '<div class="pkg"><div class="pkg-name"><b>' + p.name + '</b><span class="num">Hiệu lực tới ' + p.until + '</span></div>' +
+        '<div class="seat"><div class="seat-track" role="img" aria-label="' + label + '">' + segs + '</div>' + cap + '</div>' +
+        '<div class="pkg-nums num"><div><b>' + n(p.bought) + '</b><span>Đã mua</span></div><div><b>' + n(held) + '</b><span>Đang giữ</span></div>' +
+        '<div class="' + (over ? 'is-over' : '') + '"><b>' + (over ? '−' + over : n(p.bought - held)) + '</b><span>' + (over ? 'Vượt' : 'Còn lại') + '</span></div></div>' +
+        '<div class="pkg-go">' + B.link('members', 'Xem người', 'btn btn-link') + '</div></div>';
+    }).join('');
+    var act = Math.round(ACTIVE / INVITED_TOTAL * 100);
+    return '<section class="panel" aria-label="Chỗ theo gói"><div class="panel-head"><h2 class="panel-title">Chỗ theo gói</h2>' +
+      '<div class="pkg-legend"><span><i class="s-active"></i>Đang học</span><span><i class="s-invited"></i>Lời mời chờ nhận</span><span><i class="s-paused"></i>Tạm ngưng</span>' +
+      (big ? '<span><i class="s-over"></i>Vượt chỗ</span>' : '') + '</div></div>' +
+      '<div style="padding-top:4px">' + rows + '</div>' +
+      '<div class="activation num"><span>Tỉ lệ kích hoạt</span><div class="bar"><span class="fill" style="width:' + act + '%"></span></div>' +
+      '<b>' + act + '%</b><span class="meta">' + n(ACTIVE) + '/' + n(INVITED_TOTAL) + ' người đã nhận lời mời</span></div></section>';
+  }
+
+  function progressBlock() {
+    var head = '<div class="panel-head"><h2 class="panel-title">Tiến độ nhiệm vụ</h2>' + B.link('reports', 'Báo cáo chi tiết', 'btn btn-link') + '</div>';
+    if (P.state === 'empty') {
+      return '<section class="panel">' + head + '<div class="panel-body"><p style="color:var(--c-ink)">Chưa có nhiệm vụ nào được giao.</p>' +
+        (ro ? '' : '<p style="margin-top:12px">' + B.link('assign', ic('send', 'icon-sm') + 'Giao học', 'btn btn-outline') + '</p>') + '</div></section>';
+    }
+    var tot = OBL.done + OBL.open + OBL.late;
+    var w = function (x) { return (x / tot * 100).toFixed(2) + '%'; };
+    var rows = PROGRAMS.map(function (r) {
+      var t = r[2] + r[3] + r[4];
+      var pw = function (x) { return (x / t * 100).toFixed(2) + '%'; };
+      return '<tr><td>' + r[0] + '</td><td class="r">' + n(r[1]) + '</td><td><div class="split" role="img" aria-label="' + r[2] + ' hoàn thành, ' + r[3] + ' trong hạn, ' + r[4] + ' quá hạn"><span class="o-done" style="width:' + pw(r[2]) + '"></span><span class="o-open" style="width:' + pw(r[3]) + '"></span><span class="o-late" style="width:' + pw(r[4]) + '"></span></div></td>' +
+        '<td class="r">' + Math.round(r[2] / t * 100) + '%</td><td class="r" style="color:' + (r[4] ? 'var(--c-error-deep)' : 'inherit') + '">' + n(r[4]) + '</td></tr>';
+    }).join('');
+    return '<section class="panel">' + head + '<div class="panel-body">' +
+      '<div class="split" role="img" aria-label="Tổng ' + tot + ' nhiệm vụ"><span class="o-done" style="width:' + w(OBL.done) + '"></span><span class="o-open" style="width:' + w(OBL.open) + '"></span><span class="o-late" style="width:' + w(OBL.late) + '"></span></div>' +
+      '<div class="split-legend num"><div><span><i class="o-done"></i>Hoàn thành</span><b>' + n(OBL.done) + '</b></div><div><span><i class="o-open"></i>Đang trong hạn</span><b>' + n(OBL.open) + '</b></div><div><span><i class="o-late"></i>Quá hạn</span><b style="color:var(--c-error-deep)">' + n(OBL.late) + '</b></div></div>' +
+      '<table class="table prog-table"><thead><tr><th>Chương trình</th><th class="r">Người nhận</th><th>Tình trạng</th><th class="r">Hoàn thành</th><th class="r">Quá hạn</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '</div></section>';
+  }
+
+  function hoursBlock() {
+    var head = '<div class="panel-head"><h2 class="panel-title">Giờ học thực tế</h2><span class="meta">8 tuần gần nhất</span></div>';
+    if (P.state === 'error') {
+      return '<section class="panel">' + head + '<div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được giờ học. Các khối khác vẫn đúng.</p>' +
+        '<button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    }
+    if (P.state === 'empty') {
+      return '<section class="panel">' + head + '<div class="panel-body"><p style="color:var(--c-ink)">Chưa có giờ học nào được ghi nhận.</p></div></section>';
+    }
+    var max = Math.max.apply(null, WEEKS);
+    var bars = WEEKS.map(function (v, i) {
+      var now = i === WEEKS.length - 1;
+      return '<div class="wk' + (now ? ' is-now' : '') + '"><span class="wk-v num">' + n(v) + '</span><span class="wk-bar" style="height:' + Math.round(v / max * 100) + 'px"></span><span class="wk-n num">' + WEEK_LABELS[i] + '</span></div>';
+    }).join('');
+    var last = WEEKS[WEEKS.length - 2];
+    var perHead = Math.round(last * 60 / ACTIVE);
+    return '<section class="panel">' + head + '<div class="panel-body">' +
+      '<div class="hours-sum num"><div><b>' + n(last) + ' giờ</b><span>Tuần 23/11 – 29/11</span></div><div><b>' + perHead + ' phút</b><span>Trung bình mỗi người đang học</span></div></div>' +
+      '<div class="weeks" role="img" aria-label="Giờ học theo tuần: ' + WEEKS.map(function (v, i) { return WEEK_LABELS[i] + ' ' + v + ' giờ'; }).join(', ') + '. Tuần 30/11 chưa hết.">' + bars + '</div>' +
+      '<p class="meta" style="margin-top:12px">Số giờ ghi nhận khi nhân viên thật sự xem, đọc hoặc làm bài; tuần hiện tại (sọc) chưa hết. Khớp với file export ở Báo cáo.</p>' +
+      '</div></section>';
+  }
+
+  function skeleton() {
+    var s = function (h, w) { return '<div class="skel" style="height:' + h + 'px;width:' + (w || '100%') + '"></div>'; };
+    return head() + '<div class="stack">' +
+      '<div class="panel" style="padding:20px;display:grid;gap:16px" aria-busy="true">' + s(16, '30%') + [1, 2, 3].map(function () { return '<div style="display:grid;grid-template-columns:40px 64px 1fr 160px;gap:16px;align-items:center">' + s(40) + s(24) + s(32) + s(36) + '</div>'; }).join('') + '</div>' +
+      '<div class="panel" style="padding:20px;display:grid;gap:16px">' + s(16, '30%') + s(40) + '</div>' +
+      '<div class="two"><div class="panel" style="padding:20px;display:grid;gap:12px">' + s(16, '40%') + s(14) + s(120) + '</div><div class="panel" style="padding:20px;display:grid;gap:12px">' + s(16, '40%') + s(150) + '</div></div></div>';
+  }
+
+  function render() {
+    if (P.state === 'loading') return skeleton();
+    if (setup) return head() + '<div class="stack">' + checklist() + seatsBlock() + '</div>';
+    return head() + overBanner() + '<div class="ov-grid"><div class="stack ov-main">' + (ro ? '' : todoBlock()) + seatsBlock() + '</div>' +
+      '<div class="two ov-side">' + progressBlock() + hoursBlock() + '</div></div>';
+  }
+
+  root.innerHTML = render();
+})();
+</script>
+</body>
+</html>

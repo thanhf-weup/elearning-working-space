@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nhân sự · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .head-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .mem-table td { padding-top: 10px; padding-bottom: 10px; }
+  .mem-table th:first-child, .mem-table td:first-child { width: 44px; padding-right: 0; }
+  .mem-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--c-primary); }
+  .pkgs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .bulk { display: none; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 16px; margin-bottom: 12px; border-radius: var(--r-item); background: var(--c-primary-tint); color: var(--c-ink); }
+  .bulk.show { display: flex; }
+  .bulk b { font-weight: 600; }
+  .quick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .quick a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--c-border); color: var(--c-ink); text-decoration: none; font-weight: 500; background: #fff; }
+  .quick a[aria-pressed='true'] { background: var(--c-primary); border-color: var(--c-primary); color: #fff; }
+  .quick a .num { font-weight: 600; }
+  .pkg-opt { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--c-border); border-radius: var(--r-item); cursor: pointer; }
+  .pkg-opt + .pkg-opt { margin-top: 8px; }
+  .pkg-opt input { width: 18px; height: 18px; accent-color: var(--c-primary); }
+  .pkg-opt b { color: var(--c-ink); font-weight: 600; display: block; }
+  .pkg-opt.is-full { background: var(--c-surface-subtle); cursor: not-allowed; }
+  .pkg-opt.is-full b { color: var(--c-body); }
+
+  /* Import */
+  .imp-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 380px); gap: var(--s-lg); align-items: start; }
+  .imp-step { padding: 24px; display: grid; gap: 18px; }
+  .imp-step h2 { font-size: var(--fs-title); line-height: var(--lh-title); color: var(--c-ink); }
+  .guide { padding: 20px; display: grid; gap: 12px; }
+  .guide h3 { font-size: var(--fs-title-sm); color: var(--c-ink); }
+  .cols { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .cols li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; }
+  .cols code { font-size: 13px; color: var(--c-primary); background: var(--c-primary-tint); padding: 1px 6px; border-radius: 4px; justify-self: start; }
+  .chosen { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--c-border-soft); border-radius: var(--r-item); }
+  .chosen .icon { color: var(--c-success-deep); }
+  .chosen b { color: var(--c-ink); font-weight: 600; display: block; }
+  .progress { height: 10px; border-radius: 5px; background: var(--c-surface-layout); overflow: hidden; }
+  .progress span { display: block; height: 100%; background: var(--c-primary); width: 0; transition: width 0.25s linear; }
+  .pre-pkg { display: grid; gap: 10px; }
+  .pre-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 12px 14px; border-radius: var(--r-item); border: 1px solid var(--c-border-soft); }
+  .pre-row b { color: var(--c-ink); font-weight: 600; }
+  .pre-row.is-short { border-color: #ffccc7; background: var(--c-error-tint); }
+  .pre-nums { display: flex; gap: 16px; flex-wrap: wrap; font-size: var(--fs-body); color: var(--c-ink); }
+  .pre-nums .bad { color: var(--c-error-deep); font-weight: 600; }
+  .pre-nums .ok { color: var(--c-success-deep); font-weight: 600; }
+  .rows-table td { padding-top: 10px; padding-bottom: 10px; }
+  .line { color: var(--c-body); font-size: var(--fs-label); }
+  .result-big { display: flex; gap: 14px; align-items: center; }
+  .result-big .icon { width: 36px; height: 36px; color: var(--c-success-deep); }
+  .result-big b { font-size: var(--fs-title); color: var(--c-ink); }
+  @media (max-width: 1023px) {
+    .imp-grid { grid-template-columns: minmax(0, 1fr); }
+    .mem-table th:nth-child(5), .mem-table td:nth-child(5), .mem-table th:nth-child(7), .mem-table td:nth-child(7) { display: none; }
+  }
+  @media (max-width: 767px) {
+    .mem-table th:nth-child(3), .mem-table td:nth-child(3), .mem-table th:nth-child(4), .mem-table td:nth-child(4) { display: none; }
+    .inv-table th:nth-child(2), .inv-table td:nth-child(2), .inv-table th:nth-child(4), .inv-table td:nth-child(4) { display: none; }
+    .imp-step { padding: 20px 16px; }
+    .pre-row { grid-template-columns: minmax(0, 1fr); }
+    .pre-nums { gap: 4px 12px; }
+    .rows-table th:nth-child(3), .rows-table td:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, n = D.n;
+  var shell = B.mount({ page: 'members', defaultRole: 'hr' });
+  var root = shell.root;
+  var tab = B.qs.get('tab') || 'members';
+  var setup = P.access === 'setup_only', ro = P.access === 'read_only';
+  var q = { status: B.qs.get('status') || '', pkg: B.qs.get('pkg') || '', dept: B.qs.get('dept') || '' };
+  var pageNo = +(B.qs.get('p') || 1), PER = 20;
+
+  var STATUS = { active: ['ok', 'Đang học'], invited: ['info', 'Được mời'], imported: ['muted', 'Chưa gửi mời'], suspended: ['soon', 'Tạm ngưng'] };
+  var invited = D.people.filter(function (p) { return p.status === 'invited' || p.status === 'imported'; });
+  var failN = D.people.filter(function (p) { return p.sendFail; }).length;
+  var noPkgN = D.people.filter(function (p) { return !p.packages.length; }).length;
+  function roleOf(p) { var m = D.managers[p.dept] || []; return m.indexOf(p.name) >= 0 ? 'Manager' : 'Nhân viên'; }
+  function remaining(k) { return k.bought - D.seats(k.id).held; }
+
+  /* ---------------- Khung trang ---------------- */
+  function head() {
+    var acts = ro ? '' : '<button class="btn btn-outline" type="button" data-open-drawer="dr-add">' + ic('plus', 'icon-sm') + 'Thêm một người</button>' +
+      B.link('members', ic('upload', 'icon-sm') + 'Import file', 'btn btn-primary', { tab: 'import' });
+    return '<div class="page-head"><div><h1 class="page-title">Nhân sự</h1><p class="page-sub">' + n(D.people.length) + ' thành viên · ' +
+      D.packages.map(function (k) { var st = D.seats(k.id); return k.name + ' ' + st.held + '/' + k.bought + ' chỗ'; }).join(' · ') + '</p></div>' +
+      '<div class="head-actions">' + acts + '</div></div>';
+  }
+  function tabs() {
+    var T = [['members', 'Thành viên', n(D.people.length), ''], ['invites', 'Lời mời', failN ? failN + ' lỗi' : invited.length, failN ? 'bad' : ''], ['import', 'Import', '', '']];
+    return '<nav class="tabs" aria-label="Nhân sự">' + T.map(function (t) {
+      return B.link('members', t[1] + (t[2] !== '' ? ' <span class="count num ' + t[3] + '">' + t[2] + '</span>' : ''), '', t[0] === 'members' ? {} : { tab: t[0] })
+        .replace('<a ', '<a aria-current="' + (tab === t[0] ? 'page' : 'false') + '" ');
+    }).join('') + '</nav>';
+  }
+
+  /* ---------------- Tab Thành viên ---------------- */
+  function memberList() {
+    var list = D.people.filter(function (p) {
+      if (q.status && p.status !== q.status) return false;
+      if (q.pkg === 'none' && p.packages.length) return false;
+      if (q.pkg && q.pkg !== 'none' && p.packages.indexOf(q.pkg) < 0) return false;
+      if (q.dept && p.dept !== q.dept) return false;
+      return true;
+    });
+    var pages = Math.max(1, Math.ceil(list.length / PER));
+    var slice = list.slice((pageNo - 1) * PER, pageNo * PER);
+    function opt(v, label, cur) { return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + label + '</option>'; }
+    var toolbar = '<div class="toolbar"><label class="search-box"><span class="sr-only">Tìm thành viên</span>' + ic('search', 'icon-sm') + '<input class="field" type="search" placeholder="Tìm theo tên hoặc email"></label>' +
+      '<select class="field" data-f="status" aria-label="Trạng thái">' + opt('', 'Mọi trạng thái', q.status) + Object.keys(STATUS).map(function (k) { return opt(k, STATUS[k][1], q.status); }).join('') + '</select>' +
+      '<select class="field" data-f="dept" aria-label="Phòng ban">' + opt('', 'Mọi phòng ban', q.dept) + D.depts.map(function (d) { return opt(d.id, d.name, q.dept); }).join('') + '</select>' +
+      '<select class="field" data-f="pkg" aria-label="Gói">' + opt('', 'Mọi gói', q.pkg) + D.packages.map(function (k) { return opt(k.id, k.name, q.pkg); }).join('') + opt('none', 'Chưa có gói', q.pkg) + '</select></div>';
+    var quick = noPkgN ? '<div class="quick">' + B.link('members', ic('userX', 'icon-sm') + 'Chưa có gói <span class="num">' + noPkgN + '</span>', '', q.pkg === 'none' ? {} : { pkg: 'none' }).replace('<a ', '<a aria-pressed="' + (q.pkg === 'none') + '" ') + '</div>' : '';
+    var bulk = '<div class="bulk" data-bulk role="region" aria-label="Thao tác hàng loạt"><b class="num" data-bulk-n>0 người</b>' +
+      '<button class="btn btn-outline" type="button" data-open-drawer="dr-pkg">Gắn gói</button><button class="btn btn-outline" type="button" data-toast="Đổi phòng ban cho những người đã chọn">Đổi phòng ban</button>' +
+      '<button class="btn btn-outline" type="button" data-toast="Tạm ngưng: vẫn giữ chỗ, người học không vào được">Tạm ngưng</button><button class="btn btn-link" type="button" data-clear>Bỏ chọn</button></div>';
+    var rows = slice.map(function (p) {
+      var pk = p.packages.length ? '<span class="pkgs">' + p.packages.map(function (id) { return '<span class="tag tag-primary">' + D.pkgName(id).replace('Gói ', '') + '</span>'; }).join('') + '</span>'
+        : '<span class="tag tag-soon">' + ic('alert', 'icon-sm') + 'Chưa có gói</span>';
+      var st = STATUS[p.status];
+      var last = p.lastActive === null ? '—' : p.lastActive === 0 ? 'Hôm nay' : p.lastActive + ' ngày trước';
+      var menu = ro ? '' : '<div class="menu-wrap"><button class="icon-btn" type="button" aria-label="Thao tác với ' + p.name + '" aria-haspopup="true" aria-expanded="false" data-menu>' + ic('more') + '</button><div class="menu" role="menu">' +
+        '<button type="button" role="menuitem" data-open-drawer="dr-pkg" data-who="' + p.name + '">' + ic('layers', 'icon-sm') + 'Gắn / gỡ gói</button>' +
+        '<button type="button" role="menuitem" data-toast="Đổi phòng ban: nhiệm vụ đã giao vẫn giữ (B13)">' + ic('building', 'icon-sm') + 'Đổi phòng ban</button>' +
+        '<button type="button" role="menuitem" data-toast="Đổi vai trò: Nhân viên / Manager / HR / CEO">' + ic('users', 'icon-sm') + 'Đổi vai trò</button>' +
+        (p.status === 'suspended' ? '<button type="button" role="menuitem" data-toast="Đã kích hoạt lại">' + ic('play', 'icon-sm') + 'Kích hoạt lại</button>'
+          : '<button type="button" role="menuitem" data-toast="Tạm ngưng: vẫn giữ chỗ trong gói">' + ic('pause', 'icon-sm') + 'Tạm ngưng</button>') +
+        '<hr><button type="button" role="menuitem" class="danger" data-toast="Cho rời doanh nghiệp: trả chỗ, giữ lịch sử học">' + ic('logOut', 'icon-sm') + 'Cho rời doanh nghiệp</button></div></div>';
+      return '<tr><td><input type="checkbox" aria-label="Chọn ' + p.name + '" data-pick></td>' +
+        '<td><div class="person-cell"><span class="avatar">' + D.initials(p.name) + '</span><span style="min-width:0">' + B.link('person', p.name, 'row-a', { id: p.id, from: 'members' }) + '<span class="meta" style="display:block">' + p.email + '</span></span></div></td>' +
+        '<td>' + p.deptName + '</td><td>' + pk + '</td><td>' + roleOf(p) + '</td><td><span class="tag tag-' + st[0] + '">' + st[1] + '</span></td><td>' + last + '</td><td class="r">' + menu + '</td></tr>';
+    }).join('');
+    var pager = '<div class="pager"><span class="meta num">' + (list.length ? ((pageNo - 1) * PER + 1) + '–' + Math.min(pageNo * PER, list.length) + ' / ' + n(list.length) : 0) + ' người</span>' +
+      (pages > 1 ? '<div class="btns">' + B.link('members', ic('arrowLeft', 'icon-sm'), 'btn', Object.assign({}, qObj(), { p: Math.max(1, pageNo - 1) })).replace('<a ', '<a aria-label="Trang trước" ') +
+        '<span class="btn" aria-current="true">' + pageNo + ' / ' + pages + '</span>' +
+        B.link('members', ic('arrowRight', 'icon-sm'), 'btn', Object.assign({}, qObj(), { p: Math.min(pages, pageNo + 1) })).replace('<a ', '<a aria-label="Trang sau" ') + '</div>' : '') + '</div>';
+    var body = list.length ? '<div class="table-wrap"><table class="table mem-table"><thead><tr><th><input type="checkbox" aria-label="Chọn tất cả trang này" data-pick-all></th><th>Thành viên</th><th>Phòng ban</th><th>Gói</th><th>Vai trò</th><th>Trạng thái</th><th>Học gần nhất</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' + pager
+      : '<div class="panel-body"><p style="color:var(--c-ink)">Không có ai khớp bộ lọc.</p></div>';
+    return toolbar + quick + bulk + '<section class="panel">' + body + '</section>';
+  }
+  function qObj() { var o = {}; Object.keys(q).forEach(function (k) { if (q[k]) o[k] = q[k]; }); return o; }
+
+  /* ---------------- Tab Lời mời ---------------- */
+  function invites() {
+    var filter = B.qs.get('inv') || '';
+    var list = invited.filter(function (p) { return filter === 'fail' ? p.sendFail : filter === 'notsent' ? p.status === 'imported' : true; });
+    var notSent = invited.filter(function (p) { return p.status === 'imported'; }).length;
+    var banner = setup ? '<div class="banner banner-info">' + ic('info') + '<p><strong>Lời mời chưa gửi được ở giai đoạn thiết lập.</strong> WeUp gửi lời mời cho mọi người đã import khi xác nhận bàn giao.</p></div>' : '';
+    var sendAll = !setup && !ro && notSent ? '<button class="btn btn-primary" type="button" data-toast="Đã xếp hàng gửi ' + notSent + ' lời mời. Trạng thái gửi cập nhật ở bảng này.">' + ic('send', 'icon-sm') + 'Gửi lời mời cho ' + notSent + ' người đã import</button>' : '';
+    var chips = [['', 'Tất cả', invited.length], ['fail', 'Gửi lỗi', failN], ['notsent', 'Chưa gửi', notSent]].map(function (c) {
+      return B.link('members', c[1] + ' <span class="num">' + c[2] + '</span>', '', c[0] ? { tab: 'invites', inv: c[0] } : { tab: 'invites' }).replace('<a ', '<a aria-pressed="' + (filter === c[0]) + '" ');
+    }).join('');
+    var rows = list.slice(0, 25).map(function (p) {
+      var sent, exp = '';
+      if (p.status === 'imported') sent = '<span class="tag tag-muted">Chưa gửi</span>';
+      else if (p.sendFail) sent = '<span class="tag tag-late">' + ic('mailX', 'icon-sm') + 'Gửi lỗi</span><span class="meta" style="display:block;margin-top:4px">Hộp thư không nhận thư</span>';
+      else sent = '<span class="tag tag-info">Đã gửi, chờ nhận</span>';
+      if (p.invitedAt) {
+        var d = +p.invitedAt.split('/')[0];
+        exp = d + 14 <= 34 ? '<span class="tag tag-muted">Hết hạn</span>' : 'Hết hạn ' + ((d + 14) > 30 ? (d + 14 - 30) + '/12' : (d + 14) + '/11');
+      }
+      var act = ro ? '' : p.status === 'imported' ? (setup ? '' : '<button class="btn btn-link" type="button" data-toast="Đã gửi lời mời cho ' + p.email + '">Gửi</button>')
+        : '<button class="btn btn-link" type="button" data-toast="Đã tạo lời mời mới và thu hồi link cũ">Gửi lại</button><button class="btn btn-link" type="button" data-toast="Đã huỷ lời mời, trả 1 chỗ">Huỷ</button>';
+      return '<tr><td><b style="color:var(--c-ink);font-weight:600">' + p.email + '</b><span class="meta" style="display:block">' + p.name + '</span></td>' +
+        '<td>' + p.deptName + '</td><td>' + sent + '</td><td class="num">' + (p.invitedAt ? p.invitedAt + '/2026' : '—') + '</td><td class="num">' + exp + '</td><td class="r" style="white-space:nowrap">' + act + '</td></tr>';
+    }).join('');
+    return banner + '<div class="toolbar" style="justify-content:space-between"><div class="quick" style="margin:0">' + chips + '</div>' + sendAll + '</div>' +
+      '<section class="panel">' + (list.length ? '<div class="table-wrap"><table class="table inv-table"><thead><tr><th>Người được mời</th><th>Phòng ban</th><th>Trạng thái gửi</th><th>Gửi lúc</th><th>Hạn link (14 ngày)</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        (list.length > 25 ? '<div class="pager"><span class="meta num">25 / ' + list.length + '</span><button class="btn" type="button" data-toast="Tải thêm 25 dòng">Tải thêm</button></div>' : '')
+        : '<div class="panel-body"><p style="color:var(--c-ink)">Không có lời mời nào trong bộ lọc này.</p></div>') + '</section>';
+  }
+
+  /* ---------------- Tab Import (wizard tương tác) ---------------- */
+  var imp = { step: +(B.qs.get('step') || 1), pkgs: D.packages.length === 1 ? [D.packages[0].id] : [], useCol: false };
+  var FILE = D.big ? { name: 'nhan-su-dot-3.xlsx', size: '21 KB', rows: 48 } : { name: 'nhan-vien-moi-thang-12.xlsx', size: '12 KB', rows: 14 };
+  function previewData() {
+    if (!D.big) return { total: 14, ok: 10, member: 2, err: 2, pk: [{ id: 'tc', want: 10, room: remaining(D.packages[0]), }] };
+    return { total: 48, ok: 43, member: 2, err: 3, pk: [{ id: 'bh', want: 25, room: remaining(D.packages[1]) }, { id: 'ql', want: 10, room: remaining(D.packages[2]) }, { id: 'vp', want: 8, room: remaining(D.packages[0]), note: 'theo cột goi trong file' }] };
+  }
+  var ROWS = [
+    [2, 'ha.thu.tran@minhhoa.vn', 'Trần Thu Hà', 'ok', 'Sẽ thêm'],
+    [3, 'nam.hoang.vu@minhhoa.vn', 'Vũ Hoàng Nam', 'ok', 'Sẽ thêm'],
+    [4, 'anh.minh.nguyen@minhhoa.vn', 'Nguyễn Minh Anh', 'skip', 'Đã là thành viên, bỏ qua'],
+    [7, 'linh.pham@minhhoa', 'Phạm Linh', 'err', 'Email sai định dạng'],
+    [9, 'tu.le@minhhoa.vn', 'Lê Tú', 'err', 'Trùng với dòng 5'],
+    [12, 'khanh.do@minhhoa.vn', 'Đỗ Khánh', 'err', 'Phòng ban "Kinh doanh 3" không tồn tại'],
+    [15, 'son.ly@minhhoa.vn', 'Lý Sơn', 'err', 'Gói Khối Văn phòng hết chỗ']
+  ];
+  function steps() {
+    var S = ['Chọn gói', 'Tải file', 'Kiểm tra', 'Xem trước', 'Kết quả'];
+    return '<ol class="stepper" aria-label="Các bước import">' + S.map(function (s, i) {
+      var k = i + 1, cls = k < imp.step ? 'is-done' : k === imp.step ? 'is-now' : '';
+      return '<li class="' + cls + '"' + (k === imp.step ? ' aria-current="step"' : '') + '><span class="dot num">' + (k < imp.step ? ic('check', 'icon-sm') : k) + '</span><span class="lbl-t">' + s + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  function guide() {
+    return '<aside class="panel guide" aria-label="Hướng dẫn file"><h3>File mẫu</h3><p>Một dòng một người. Dòng đầu là tên cột.</p>' +
+      '<ul class="cols"><li><code>email</code><span>Bắt buộc. Email công việc của nhân viên.</span></li><li><code>ho_ten</code><span>Họ và tên.</span></li>' +
+      '<li><code>phong_ban</code><span>Tên phòng ban đã tạo. Nhiều phòng ban cách nhau bằng dấu <b>;</b></span></li><li><code>vai_tro</code><span>Nhân viên, Manager, HR hoặc CEO. Để trống là Nhân viên.</span></li>' +
+      '<li><code>goi</code><span>Tuỳ chọn. Tên gói, ghi đè gói chọn ở bước 1.</span></li></ul>' +
+      '<p class="help">.csv (UTF-8) hoặc .xlsx · tối đa 2 MB · tối đa 1.000 dòng mỗi lần. Chạy lại cùng file không tạo trùng.</p>' +
+      '<p><a class="btn btn-outline" href="#" data-toast="Tải file mẫu nhan-su-mau.xlsx">' + ic('download', 'icon-sm') + 'Tải file mẫu</a></p></aside>';
+  }
+  function impStep() {
+    var s = imp.step, body = '';
+    if (s === 1) {
+      body = '<h2>Gắn những người trong file vào gói nào?</h2><div>' + D.packages.map(function (k) {
+        var room = remaining(k), full = room <= 0;
+        return '<label class="pkg-opt' + (full ? ' is-full' : '') + '"><input type="checkbox" value="' + k.id + '"' + (imp.pkgs.indexOf(k.id) >= 0 ? ' checked' : '') + (full ? ' disabled' : '') + ' data-imp-pkg>' +
+          '<span><b>' + k.name + '</b><span class="meta">Hiệu lực tới ' + k.until + '</span></span><span class="num ' + (full ? 'tag tag-late' : 'meta') + '">' + (full ? 'Hết chỗ (vượt ' + (-room) + ')' : 'Còn ' + room + ' chỗ') + '</span></label>';
+      }).join('') + '</div>' +
+      '<label class="check"><input type="checkbox" data-imp-col' + (imp.useCol ? ' checked' : '') + '><span>Dùng cột <b>goi</b> trong file cho từng người<small>Dòng nào có cột goi sẽ dùng gói đó thay cho lựa chọn ở trên.</small></span></label>' +
+      '<div><button class="btn btn-primary btn-lg" type="button" data-imp-next>Tiếp tục</button></div>';
+    } else if (s === 2) {
+      body = '<h2>Tải file nhân viên lên</h2><div class="drop" data-drop>' + ic('upload') + '<b>Kéo file vào đây</b><span>hoặc</span><button class="btn btn-outline" type="button" data-imp-pick>Chọn file từ máy</button><span class="help">.csv (UTF-8) hoặc .xlsx · tối đa 2 MB · tối đa 1.000 dòng</span></div>' +
+        '<p class="help">Gói đã chọn: ' + (imp.pkgs.map(D.pkgName).join(', ') || 'theo cột goi trong file') + '. ' + B.link('members', 'Đổi', '', { tab: 'import', step: 1 }) + '</p>';
+    } else if (s === 3) {
+      body = '<h2>Đang kiểm tra file</h2><div class="chosen">' + ic('file') + '<span><b>' + FILE.name + '</b><span class="meta num">' + FILE.size + ' · ' + FILE.rows + ' dòng</span></span></div>' +
+        '<div><div class="progress" role="progressbar" aria-label="Tiến độ kiểm tra" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-prog></span></div><p class="help num" data-prog-t>Đang đọc file…</p></div>' +
+        '<p class="help">Kiểm tra định dạng email, trùng trong file, người đã là thành viên, phòng ban, vai trò và số chỗ còn lại của từng gói. Bạn có thể rời trang, kết quả vẫn được giữ.</p>';
+    } else if (s === 4) {
+      var pv = previewData();
+      var pk = pv.pk.map(function (x) {
+        var short = x.want > x.room, give = Math.min(x.want, Math.max(0, x.room));
+        return '<div class="pre-row' + (short ? ' is-short' : '') + '"><span><b>' + D.pkgName(x.id) + '</b><span class="meta" style="display:block">' + x.want + ' người cần gắn · còn ' + Math.max(0, x.room) + ' chỗ' + (x.note ? ' · ' + x.note : '') + '</span></span>' +
+          '<span class="pre-nums num"><span class="ok">Cấp được ' + give + '</span>' + (short ? '<span class="bad">Từ chối ' + (x.want - give) + ' vì hết chỗ</span>' : '') + '</span></div>';
+      }).join('');
+      var addN = pv.pk.reduce(function (a, x) { return a + Math.min(x.want, Math.max(0, x.room)); }, 0);
+      var rows = ROWS.map(function (r) {
+        var t = r[3] === 'ok' ? 'tag-ok' : r[3] === 'skip' ? 'tag-muted' : 'tag-late';
+        return '<tr><td class="num">' + r[0] + '</td><td><b style="color:var(--c-ink);font-weight:500">' + r[1] + '</b></td><td>' + r[2] + '</td><td><span class="tag ' + t + '">' + r[4] + '</span></td></tr>';
+      }).join('');
+      body = '<h2>Xem trước: ' + addN + ' người sẽ được thêm</h2>' +
+        '<p class="pre-nums num"><span>' + pv.total + ' dòng</span><span class="ok">' + pv.ok + ' hợp lệ</span><span>' + pv.member + ' đã là thành viên</span><span class="bad">' + pv.err + ' lỗi</span></p>' +
+        '<div class="pre-pkg">' + pk + '</div>' +
+        '<div class="table-wrap"><table class="table rows-table"><thead><tr><th>Dòng</th><th>Email</th><th>Họ tên</th><th>Kết quả</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<p class="help">Hiện ' + ROWS.length + ' dòng tiêu biểu. ' + '<a href="#" data-toast="Tải file lỗi: mỗi dòng lỗi kèm lý do">Tải file lỗi (' + (pv.err + (pv.ok - addN)) + ' dòng)</a> để sửa rồi import lại. Người đã là thành viên không tính là lỗi.</p>' +
+        '<label class="check"><input type="checkbox" ' + (setup ? 'disabled' : 'checked') + '><span>Gửi lời mời ngay sau khi thêm<small>' + (setup ? 'Doanh nghiệp đang thiết lập: WeUp gửi lời mời khi bàn giao.' : 'Link mời dùng một lần, hết hạn sau 14 ngày.') + '</small></span></label>' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn btn-primary btn-lg" type="button" data-imp-confirm>Thêm ' + addN + ' người</button>' + B.link('members', 'Huỷ, chọn file khác', 'btn btn-link', { tab: 'import', step: 2 }) + '</div>';
+    } else {
+      var pv2 = previewData(), add2 = pv2.pk.reduce(function (a, x) { return a + Math.min(x.want, Math.max(0, x.room)); }, 0);
+      body = '<div class="result-big">' + ic('checkCircle') + '<div><b class="num">Đã thêm ' + add2 + ' người</b><p class="meta">' + FILE.name + ' · ' + (pv2.total - add2) + ' dòng không thêm (lỗi, hết chỗ hoặc đã là thành viên)</p></div></div>' +
+        '<div style="display:flex;gap:12px;flex-wrap:wrap">' + B.link('members', 'Xem trong Thành viên', 'btn btn-primary') + '<a class="btn btn-outline" href="#" data-toast="Tải file lỗi">' + ic('download', 'icon-sm') + 'Tải file lỗi</a>' + B.link('members', 'Import file khác', 'btn btn-link', { tab: 'import' }) + '</div>';
+    }
+    return '<section class="panel imp-step" aria-live="polite">' + steps() + body + '</section>';
+  }
+  function history() {
+    var H = D.big ? [['nhan-su-dot-2.xlsx', 'Phạm Minh Châu', '03/12 15:20', 'Thêm 211 · 17 lỗi', true], ['nhan-su-dot-1.xlsx', 'WeUp (bàn giao)', '18/11 10:05', 'Thêm 389 · 0 lỗi', false]]
+      : [['nhan-vien-ban-dau.xlsx', 'WeUp (bàn giao)', '25/11 09:30', 'Thêm 40 · 0 lỗi', false]];
+    return '<section class="panel" style="margin-top:24px"><div class="panel-head"><h2 class="panel-title">Lần import trước</h2></div><div class="panel-body table-wrap" style="padding-top:8px"><table class="table"><thead><tr><th>File</th><th>Người import</th><th>Lúc</th><th>Kết quả</th><th></th></tr></thead><tbody>' +
+      H.map(function (h) { return '<tr><td><b style="color:var(--c-ink);font-weight:500">' + h[0] + '</b></td><td>' + h[1] + '</td><td class="num">' + h[2] + '</td><td class="num">' + (h[4] ? h[3].replace(/(\d+ lỗi)/, '<span style="color:var(--c-error-deep);font-weight:600">$1</span>') : h[3]) + '</td><td class="r">' + (h[4] ? '<a class="btn btn-link" href="#" data-toast="Tải file lỗi">Tải file lỗi</a>' : '') + '</td></tr>'; }).join('') +
+      '</tbody></table></div></section>';
+  }
+  function importTab() {
+    if (ro) return '<section class="panel"><div class="panel-body"><p style="color:var(--c-ink)">Doanh nghiệp đang ở chế độ chỉ xem, không import được.</p></div></section>' + history();
+    return '<div class="imp-grid">' + impStep() + guide() + '</div>' + history();
+  }
+
+  /* ---------------- Ngăn kéo ---------------- */
+  function drawers() {
+    var pkgOpts = D.packages.map(function (k) {
+      var room = remaining(k), full = room <= 0;
+      return '<label class="pkg-opt' + (full ? ' is-full' : '') + '"><input type="checkbox"' + (full ? ' disabled' : '') + '><span><b>' + k.name + '</b><span class="meta">Hiệu lực tới ' + k.until + '</span></span><span class="num ' + (full ? 'tag tag-late' : 'meta') + '">' + (full ? 'Hết chỗ' : 'Còn ' + room) + '</span></label>';
+    }).join('');
+    var full = D.packages.filter(function (k) { return remaining(k) <= 0; });
+    return '<div class="drawer" id="dr-pkg" role="dialog" aria-modal="true" aria-labelledby="dr-pkg-t"><div class="drawer-bg" data-close-drawer></div><div class="drawer-panel">' +
+      '<div class="drawer-head"><h2 id="dr-pkg-t">Gắn / gỡ gói</h2><button class="icon-btn" type="button" aria-label="Đóng" data-close-drawer>' + ic('x') + '</button></div>' +
+      '<div class="drawer-body"><p>Người học chỉ mở được nội dung của gói mình được gắn. Gỡ gói trả lại chỗ, giữ nguyên tiến độ đã học.</p><div>' + pkgOpts + '</div>' +
+      (full.length ? '<div class="banner banner-error" style="margin:0">' + ic('alert') + '<p>' + full.map(function (k) { return k.name; }).join(', ') + ' đã hết chỗ. Gỡ người khác khỏi gói hoặc liên hệ WeUp để tăng chỗ.</p></div>' : '') +
+      '</div><div class="drawer-foot"><button class="btn" type="button" data-close-drawer>Huỷ</button><button class="btn btn-primary" type="button" data-close-drawer data-toast="Đã cập nhật gói">Lưu</button></div></div></div>' +
+
+      '<div class="drawer" id="dr-add" role="dialog" aria-modal="true" aria-labelledby="dr-add-t"><div class="drawer-bg" data-close-drawer></div><div class="drawer-panel">' +
+      '<div class="drawer-head"><h2 id="dr-add-t">Thêm một người</h2><button class="icon-btn" type="button" aria-label="Đóng" data-close-drawer>' + ic('x') + '</button></div>' +
+      '<div class="drawer-body">' +
+        '<div class="form-row"><label class="lbl" for="a-email">Email công việc</label><input class="field" id="a-email" type="email" placeholder="ten@congty.vn"><p class="help">Người này đăng nhập WeUp bằng đúng email này để nhận lời mời.</p></div>' +
+        '<div class="form-row"><label class="lbl" for="a-name">Họ và tên</label><input class="field" id="a-name"></div>' +
+        '<div class="form-row"><label class="lbl" for="a-dept">Phòng ban</label><select class="field" id="a-dept"><option>Chưa thuộc phòng ban</option>' + D.depts.map(function (d) { return '<option>' + d.name + '</option>'; }).join('') + '</select></div>' +
+        '<fieldset><legend class="lbl">Vai trò</legend>' + ['Nhân viên', 'Manager', 'HR / Admin', 'CEO'].map(function (r, i) { return '<label class="check" style="padding:4px 0"><input type="checkbox"' + (i ? '' : ' checked') + '><span>' + r + '</span></label>'; }).join('') + '</fieldset>' +
+        '<fieldset><legend class="lbl">Gói</legend>' + pkgOpts + '</fieldset>' +
+        '<label class="check"><input type="checkbox" ' + (setup ? 'disabled' : 'checked') + '><span>Gửi lời mời ngay<small>' + (setup ? 'WeUp gửi lời mời khi bàn giao.' : 'Link mời dùng một lần, hết hạn sau 14 ngày.') + '</small></span></label>' +
+      '</div><div class="drawer-foot"><button class="btn" type="button" data-close-drawer>Huỷ</button><button class="btn btn-primary" type="button" data-close-drawer data-toast="Đã thêm thành viên">Thêm</button></div></div></div>';
+  }
+
+  /* ---------------- Dựng ---------------- */
+  function render() {
+    var top = head() + tabs();
+    if (P.state === 'loading') return top + '<div class="panel" style="padding:20px;display:grid;gap:12px" aria-busy="true">' + [1, 2, 3, 4, 5, 6].map(function () { return '<div class="skel" style="height:36px"></div>'; }).join('') + '</div>';
+    if (P.state === 'error') return top + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được danh sách.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>';
+    if (P.state === 'empty' && tab !== 'import') {
+      return top + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>' + (tab === 'invites' ? 'Chưa gửi lời mời nào.' : 'Chưa có thành viên nào. Import file Excel để thêm nhiều người một lúc.') + '</p>' +
+        B.link('members', ic('upload', 'icon-sm') + 'Import nhân viên', 'btn btn-primary', { tab: 'import' }) + '</section>';
+    }
+    return top + (tab === 'invites' ? invites() : tab === 'import' ? importTab() : memberList());
+  }
+  function paint() { root.innerHTML = render(); }
+  paint();
+  document.body.insertAdjacentHTML('beforeend', drawers());
+
+  /* ---------------- Tương tác ---------------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-toast]');
+    if (t) { e.preventDefault(); B.toast(t.getAttribute('data-toast')); }
+    if (e.target.closest('[data-clear]')) { root.querySelectorAll('[data-pick],[data-pick-all]').forEach(function (c) { c.checked = false; }); bulkUpdate(); }
+    if (e.target.closest('[data-imp-next]')) {
+      imp.pkgs = [].map.call(root.querySelectorAll('[data-imp-pkg]:checked'), function (c) { return c.value; });
+      if (!imp.pkgs.length && !imp.useCol) { B.toast('Chọn ít nhất một gói, hoặc dùng cột goi trong file.'); return; }
+      imp.step = 2; paint();
+    }
+    if (e.target.closest('[data-imp-pick]')) { imp.step = 3; paint(); runCheck(); }
+    if (e.target.closest('[data-imp-confirm]')) { imp.step = 5; paint(); B.toast('Đang ghi các dòng hợp lệ…'); }
+  });
+  document.addEventListener('change', function (e) {
+    var f = e.target.closest('[data-f]');
+    if (f) { q[f.getAttribute('data-f')] = f.value; location.href = B.href('members', qObj()); return; }
+    if (e.target.matches('[data-imp-col]')) imp.useCol = e.target.checked;
+    if (e.target.matches('[data-pick-all]')) root.querySelectorAll('[data-pick]').forEach(function (c) { c.checked = e.target.checked; });
+    if (e.target.matches('[data-pick],[data-pick-all]')) bulkUpdate();
+  });
+  root.addEventListener('dragover', function (e) { var d = e.target.closest('[data-drop]'); if (d) { e.preventDefault(); d.classList.add('is-over'); } });
+  root.addEventListener('drop', function (e) { if (e.target.closest('[data-drop]')) { e.preventDefault(); imp.step = 3; paint(); runCheck(); } });
+  function bulkUpdate() {
+    var nSel = root.querySelectorAll('[data-pick]:checked').length, b = root.querySelector('[data-bulk]');
+    if (!b) return; b.classList.toggle('show', nSel > 0); b.querySelector('[data-bulk-n]').textContent = nSel + ' người đã chọn';
+  }
+  function runCheck() {
+    var v = 0, bar = root.querySelector('[data-prog]'), t = root.querySelector('[data-prog-t]'), pb = root.querySelector('[role=progressbar]');
+    var h = setInterval(function () {
+      v = Math.min(100, v + 9);
+      if (bar) bar.style.width = v + '%'; if (pb) pb.setAttribute('aria-valuenow', v);
+      if (t) t.textContent = 'Đã kiểm tra ' + Math.round(FILE.rows * v / 100) + '/' + FILE.rows + ' dòng (' + v + '%)';
+      if (v >= 100) { clearInterval(h); setTimeout(function () { imp.step = 4; paint(); }, 300); }
+    }, 160);
+  }
+  if (imp.step === 3) runCheck();
+})();
+</script>
+</body>
+</html>

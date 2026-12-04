@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nộp bài · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+  .sb-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 26vw, 380px); gap: var(--s-lg); align-items: start; }
+  .sb { padding: 24px; display: grid; gap: 20px; }
+  .sb h1 { font-size: var(--fs-headline); line-height: var(--lh-headline); color: var(--c-ink); }
+  .fb { padding: 16px; border-radius: var(--r-item); background: var(--c-warning-tint); border: 1px solid #ffe58f; display: grid; gap: 6px; color: var(--c-ink); }
+  .fb-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 600; }
+  .fb-top .avatar { width: 28px; height: 28px; font-size: 11px; }
+  .brief { padding: 20px; display: grid; gap: 10px; }
+  .brief h2 { font-size: var(--fs-title-sm); color: var(--c-ink); }
+  .brief p { max-width: 65ch; }
+  .brief ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; color: var(--c-ink); }
+  .file-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--c-border-soft); border-radius: var(--r-item); }
+  .file-row .icon { color: var(--c-primary); }
+  .file-row b { color: var(--c-ink); font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-row .bar { height: 4px; margin-top: 6px; }
+  .field-err { margin-top: 8px; display: flex; gap: 6px; align-items: center; color: var(--c-error-deep); font-size: var(--fs-body); }
+  .drop.is-err { border-color: var(--c-error); background: var(--c-error-tint); }
+  .done { padding: 24px; display: grid; gap: 14px; }
+  .done-top { display: flex; gap: 14px; align-items: center; }
+  .done-top .icon { width: 36px; height: 36px; color: var(--c-success-deep); }
+  .done-top b { font-size: var(--fs-title); color: var(--c-ink); }
+  @media (max-width: 1023px) { .sb-grid { grid-template-columns: minmax(0, 1fr); } .brief { order: -1; } }
+  @media (max-width: 767px) { .sb, .done { padding: 20px 16px; } .sb .btn-lg { width: 100%; } }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon;
+  B.mount({ page: 'submission', defaultRole: 'learner', navActive: 'path' });
+  var root = document.querySelector('[data-page-root]');
+  var phase = B.qs.get('view') === 'done' ? 'done' : 'edit';
+  var txt = 'Khi tiếp nhận khiếu nại giao trễ, em để khách nói hết và ghi lại mã đơn. Sau đó em đọc lại thông tin để khách xác nhận…';
+  var files = [], err = B.qs.get('err') === 'file' ? 'bao-cao.exe không được hỗ trợ. Chỉ nhận PDF, DOCX, JPG, PNG, tối đa 10 MB.' : '';
+
+  function crumbs() {
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + B.link('path', 'Chăm sóc khách hàng Q4', '', { id: 'p3' }) + ic('chevronRight', 'icon-sm') + '<span aria-current="page">Nộp bài</span></nav>';
+  }
+  function brief() {
+    return '<aside class="panel brief" aria-label="Đề bài"><h2>Đề bài</h2><p>Viết kịch bản xử lý một khiếu nại về giao hàng trễ theo quy trình 5 bước.</p>' +
+      '<ul><li>Lắng nghe</li><li>Xác nhận lại thông tin</li><li>Xin lỗi</li><li>Đề xuất phương án</li><li>Theo dõi sau xử lý</li></ul>' +
+      '<p class="meta">Tối đa 2 trang. Người chấm: Trần Quốc Bảo. Hạn 20/12/2026.</p></aside>';
+  }
+  function fileRows() {
+    return files.map(function (f, i) {
+      return '<div class="file-row">' + ic('file') + '<span style="min-width:0"><b>' + f.name + '</b><span class="meta num">' + f.size + (f.pct < 100 ? ' · đang tải ' + f.pct + '%' : ' · đã tải lên') + '</span>' +
+        (f.pct < 100 ? '<span class="bar"><span class="fill" style="width:' + f.pct + '%"></span></span>' : '') + '</span>' +
+        '<button class="icon-btn" type="button" aria-label="Gỡ ' + f.name + '" data-rm="' + i + '">' + ic('x', 'icon-sm') + '</button></div>';
+    }).join('');
+  }
+  function edit() {
+    var uploading = files.some(function (f) { return f.pct < 100; });
+    return crumbs() + '<div class="sb-grid"><section class="panel sb"><div><h1>Bài tập: Kịch bản xử lý khiếu nại</h1><p class="meta" style="font-size:14px;margin-top:4px">Lần nộp 2 · hạn 20/12/2026</p></div>' +
+      '<div class="fb"><div class="fb-top"><span class="avatar">QB</span>Trần Quốc Bảo yêu cầu làm lại <span class="tag tag-soon">Cần làm lại</span></div><p>Phần mở đầu tốt. Bạn bổ sung bước xác nhận lại thông tin với khách trước khi đề xuất phương án, rồi nộp lại nhé.</p><span class="meta">03/12/2026 lúc 16:40</span></div>' +
+      '<div class="form-row"><label class="lbl" for="ans">Bài làm</label><textarea class="field" id="ans" style="min-height:180px" placeholder="Viết bài làm ở đây, hoặc đính kèm tệp bên dưới">' + txt + '</textarea><p class="help">Bản nháp tự lưu trên máy này.</p></div>' +
+      '<div class="form-row"><span class="lbl">Tệp đính kèm</span><div class="drop' + (err ? ' is-err' : '') + '" data-drop>' + ic('upload') + '<b>Kéo tệp vào đây</b><button class="btn btn-outline" type="button" data-pick>Chọn tệp</button><span class="help">PDF, DOCX, JPG, PNG · tối đa 10 MB mỗi tệp · tối đa 3 tệp</span></div>' +
+        (err ? '<p class="field-err" role="alert">' + ic('alert', 'icon-sm') + err + '</p>' : '') + '<div style="display:grid;gap:8px;margin-top:10px">' + fileRows() + '</div></div>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn btn-primary btn-lg" type="button" data-submit' + (uploading ? ' disabled' : '') + '>Nộp bài</button><span class="meta">' + (uploading ? 'Chờ tải tệp xong' : 'Trần Quốc Bảo nhận thông báo ngay khi bạn nộp.') + '</span></div>' +
+      '</section>' + brief() + '</div>';
+  }
+  function done() {
+    return crumbs() + '<div class="sb-grid"><section class="panel done" role="status"><div class="done-top">' + ic('checkCircle') + '<div><b>Đã nộp lúc 10:45, 04/12/2026</b><p class="meta">Lần nộp 2 · đang chờ Trần Quốc Bảo chấm</p></div></div>' +
+      '<p>Bạn sẽ nhận thông báo khi có kết quả. Trong lúc chờ, bạn vẫn học tiếp các mục khác.</p><div class="file-row">' + ic('file') + '<span><b>kich-ban-khieu-nai-v2.pdf</b><span class="meta">402 KB</span></span><span class="tag tag-info">Chờ chấm</span></div>' +
+      '<div style="display:flex;gap:12px;flex-wrap:wrap">' + B.link('path', 'Về lộ trình', 'btn btn-primary', { id: 'p3' }) + B.link('today', 'Về Hôm nay', 'btn btn-link') + '</div></section>' + brief() + '</div>';
+  }
+  function paint() {
+    if (P.state === 'loading') { root.innerHTML = crumbs() + '<div class="panel sb" aria-busy="true"><div class="skel" style="height:32px;width:50%"></div><div class="skel" style="height:80px"></div><div class="skel" style="height:180px"></div></div>'; return; }
+    if (P.state === 'noseat' || P.access === 'read_only') { root.innerHTML = crumbs() + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Bạn chưa có gói học hiệu lực nên chưa nộp bài được. Bài đã nộp và nhận xét cũ vẫn xem được ở Lộ trình.</p></section>'; return; }
+    root.innerHTML = phase === 'done' ? done() : edit();
+  }
+  paint();
+  root.addEventListener('input', function (e) { if (e.target.id === 'ans') txt = e.target.value; });
+  root.addEventListener('click', function (e) {
+    var r;
+    if (e.target.closest('[data-pick]')) {
+      err = ''; var f = { name: 'kich-ban-khieu-nai-v2.pdf', size: '402 KB', pct: 0 }; files.push(f); paint();
+      var h = setInterval(function () { f.pct = Math.min(100, f.pct + 20); paint(); if (f.pct >= 100) clearInterval(h); }, 200);
+    }
+    if ((r = e.target.closest('[data-rm]'))) { files.splice(+r.getAttribute('data-rm'), 1); paint(); }
+    if (e.target.closest('[data-submit]')) { phase = 'done'; paint(); window.scrollTo(0, 0); B.toast('Đã nộp bài'); }
+  });
+})();
+</script>
+</body>
+</html>
