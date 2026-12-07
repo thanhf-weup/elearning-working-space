@@ -21,8 +21,6 @@
     "learner/path": "learner/path.html?role=learner",
     "learner/path-detail": "learner/path.html?role=learner&id=p2",
     "learner/library": "learner/library.html?role=learner",
-    "learner/player": "learner/player.html?role=learner",
-    "learner/player-done": "learner/player.html?role=learner&done=1",
     "learner/quiz": "learner/quiz.html?role=learner",
     "learner/quiz-doing": "learner/quiz.html?role=learner&view=doing",
     "learner/quiz-result": "learner/quiz.html?role=learner&view=result",
@@ -36,7 +34,20 @@
     "cms/org": "cms/org.html?id=ht",
     "cms/org-pending": "cms/org.html?id=sm",
     "cms/org-packages": "cms/org.html?id=ht&tab=packages",
-    "cms/invites-failed": "cms/invites-failed.html"
+    "cms/invites-failed": "cms/invites-failed.html",
+    "learner/course-video": "learner/course.html?role=learner&lesson=l3",
+    "learner/course-video-done": "learner/course.html?role=learner&lesson=l1",
+    "learner/course-youtube": "learner/course.html?role=learner&lesson=l4",
+    "learner/course-audio": "learner/course.html?role=learner&lesson=l5",
+    "learner/course-pdf": "learner/course.html?role=learner&lesson=l6",
+    "learner/course-office": "learner/course.html?role=learner&lesson=l7",
+    "learner/course-post": "learner/course.html?role=learner&lesson=l2",
+    "learner/ebook": "learner/ebook.html?role=learner",
+    "learner/ebook-dark": "learner/ebook.html?role=learner&theme=dark",
+    "learner/audiobook": "learner/audiobook.html?role=learner",
+    "learner/podcast-audio": "learner/podcast.html?role=learner",
+    "learner/podcast-video": "learner/podcast.html?role=learner&media=video",
+    "learner/today-mini": "learner/today.html?role=learner&mini=demo"
   },
   "flows": [
     {
@@ -72,7 +83,7 @@
     {
       "from": "learner/today",
       "label": "Học tiếp",
-      "to": "learner/player",
+      "to": "learner/course-video",
       "type": "navigate"
     },
     {
@@ -275,7 +286,7 @@
     {
       "from": "learner/today",
       "label": "Học tiếp",
-      "to": "learner/player",
+      "to": "learner/course-video",
       "type": "navigate"
     },
     {
@@ -287,7 +298,7 @@
     {
       "from": "learner/path-detail",
       "label": "Học tiếp",
-      "to": "learner/player",
+      "to": "learner/course-video",
       "type": "navigate"
     },
     {
@@ -303,14 +314,7 @@
       "type": "navigate"
     },
     {
-      "from": "learner/player",
-      "label": "Phát",
-      "to": "learner/player-done",
-      "type": "navigate",
-      "note": "rút gọn: phát xong"
-    },
-    {
-      "from": "learner/player-done",
+      "from": "learner/course-video",
       "label": "Bài tiếp theo: Bản cam kết bảo mật",
       "to": "learner/submission",
       "type": "navigate"
@@ -342,7 +346,7 @@
     {
       "from": "learner/library",
       "label": "Nhận diện email lừa đảo",
-      "to": "learner/player",
+      "to": "learner/course-video",
       "type": "navigate"
     },
     {
@@ -410,6 +414,91 @@
       "from": "cms/orgs",
       "label": "Lời mời lỗi",
       "to": "cms/invites-failed",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/course-video",
+      "label": "Bài tiếp theo",
+      "to": "learner/course-youtube",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/course-youtube",
+      "label": "Bài tiếp theo",
+      "to": "learner/course-audio",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/course-audio",
+      "label": "Bài tiếp theo",
+      "to": "learner/course-pdf",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/course-pdf",
+      "label": "Bài tiếp theo",
+      "to": "learner/course-office",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/course-office",
+      "label": "Bài trước",
+      "to": "learner/course-pdf",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/course-video",
+      "label": "Cấu trúc một email chuẩn",
+      "to": "learner/course-post",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/path-detail",
+      "label": "Sổ tay an toàn dữ liệu cho nhân viên văn phòng",
+      "to": "learner/ebook",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/library",
+      "label": "Giao tiếp rõ ràng nơi công sở",
+      "to": "learner/ebook",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/ebook",
+      "label": "Nền tối",
+      "to": "learner/ebook-dark",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/library",
+      "label": "Xử lý tình huống khách hàng khó",
+      "to": "learner/audiobook",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/audiobook",
+      "label": "Thu nhỏ, nghe tiếp khi làm việc khác",
+      "to": "learner/today-mini",
+      "type": "navigate",
+      "note": "nút mũi tên xuống ở bảng điều khiển audio (aria-label \"Thu nhỏ, nghe tiếp khi làm việc khác\")"
+    },
+    {
+      "from": "learner/today-mini",
+      "label": "Xử lý tình huống khách hàng khó",
+      "to": "learner/audiobook",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/library",
+      "label": "Câu chuyện dịch vụ: 5 bài học",
+      "to": "learner/podcast-audio",
+      "type": "navigate"
+    },
+    {
+      "from": "learner/podcast-audio",
+      "label": "Một ngày của trưởng ca chăm sóc khách hàng",
+      "to": "learner/podcast-video",
       "type": "navigate"
     }
   ]

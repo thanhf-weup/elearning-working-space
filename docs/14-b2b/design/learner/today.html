@@ -74,7 +74,7 @@
   .hours-note { margin-top: var(--s-md); display: flex; gap: 6px; font-size: var(--fs-label); color: var(--c-body); }
   .hours-note .icon { flex: none; margin-top: 0; }
 
-  @media (max-width: 1023px) {
+  @media (max-width: 1279px) {
     .today-grid { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 767px) {
@@ -103,8 +103,8 @@
 
   /* ---------------- Dữ liệu minh hoạ ---------------- */
   var KIND = {
-    learn: { icon: 'book', go: 'Học tiếp', page: 'player' },
-    start: { icon: 'book', go: 'Bắt đầu', page: 'player' },
+    learn: { icon: 'book', go: 'Học tiếp', page: 'course' },
+    start: { icon: 'book', go: 'Bắt đầu', page: 'course' },
     quiz: { icon: 'quiz', go: 'Làm quiz', page: 'quiz' },
     submit: { icon: 'upload', go: 'Nộp bài', page: 'submission' },
     resubmit: { icon: 'upload', go: 'Nộp lại', page: 'submission' }
@@ -112,7 +112,7 @@
   var NEXT = {
     kind: 'learn', program: 'An toàn thông tin 2026', title: 'An toàn thông tin cơ bản',
     due: '06/12/2026', dueTag: ['soon', 'Còn 2 ngày'],
-    lesson: 'Bài 6 · Viết email chuyên nghiệp', at: 'Video, đang ở 04:12 / 09:30',
+    lesson: 'Mục 6 · Viết email chuyên nghiệp', at: 'Bài 3/7 "Dòng tiêu đề nói rõ việc cần làm" · video, đang ở 04:12 / 09:30',
     done: 5, total: 9, assignedBy: 'Phòng Nhân sự'
   };
   var SMALL = [

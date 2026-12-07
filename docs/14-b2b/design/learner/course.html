@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khoá học · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/player.css">
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, qs = B.qs;
+  var cid = qs.get('c') || 'c8';
+  var item = D.item(cid) || D.item('c8');
+  var inProgram = cid === 'c8' || !qs.get('c');
+  B.mount({ page: 'course', defaultRole: 'learner', navActive: inProgram ? 'path' : 'library' });
+  var root = document.querySelector('[data-page-root]');
+  var offline = qs.get('net') === 'off', saveFail = qs.get('save') === 'fail';
+  var detail = D.detail(item.id);
+  var lessons = [];
+  detail.modules.forEach(function (m, mi) { m.lessons.forEach(function (l) { l.mi = mi; lessons.push(l); }); });
+
+  /* Bài đã xong giữ trong phiên (sessionStorage) để chuyển bài vẫn thấy tiến độ. */
+  var KEY = 'b2b-course-' + item.id;
+  function loadDone() { try { return JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } }
+  function saveDone() { try { sessionStorage.setItem(KEY, JSON.stringify(doneMap)); } catch (e) {} }
+  var doneMap = loadDone();
+  lessons.forEach(function (l) { if (l.st === 'done' && doneMap[l.id] === undefined) doneMap[l.id] = 'auto'; });
+  function isDone(l) { return !!doneMap[l.id]; }
+  /* Mở bài: theo ?lesson=, nếu không có thì bài đang học, rồi bài đầu tiên chưa xong. */
+  var cur = lessons.filter(function (l) { return l.id === qs.get('lesson'); })[0] ||
+    lessons.filter(function (l) { return l.st === 'now' && !isDone(l); })[0] ||
+    lessons.filter(function (l) { return !isDone(l); })[0] || lessons[0];
+  var idx = lessons.indexOf(cur);
+  var prevL = lessons[idx - 1], nextL = lessons[idx + 1];
+
+  /* Trạng thái phát / đọc của bài hiện tại. */
+  var t = cur.at || 0, playing = false, timer = null, todayMin = 18, speed = 1, SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  var page = 1, zoom = 90, docMode = 'page', postReadEnd = false;
+  var ICON = { video: 'video', audio: 'headphones', document: 'file', post: 'edit' };
+  function mmss(s) { s = Math.round(s); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  function lessonMeta(l) {
+    if (l.type === 'video') return (l.sub === 'youtube' ? 'Video YouTube' : 'Video') + ' · ' + D.fmtDur(l.dur);
+    if (l.type === 'audio') return 'Audio · ' + D.fmtDur(l.dur);
+    if (l.type === 'document') return l.sub === 'pdf' ? 'Tài liệu PDF · ' + l.pages + ' trang' : 'Tài liệu ' + (l.ext || 'Office').toUpperCase();
+    return 'Bài viết · ' + Math.round(l.dur / 60) + ' phút đọc';
+  }
+  function markDone(src) {
+    if (isDone(cur)) return;
+    doneMap[cur.id] = src; saveDone(); todayMin += 1;
+    B.toast(src === 'manual' ? 'Đã đánh dấu hoàn thành "' + cur.title + '"' : 'Đã hoàn thành "' + cur.title + '"');
+  }
+
+  /* ---------------- Vùng nội dung theo loại bài ---------------- */
+  function stageVideo() {
+    if (P.state === 'loading') return '<div class="stage" aria-busy="true"><div class="spin" role="status" aria-label="Đang tải bài học"></div></div>';
+    var done = isDone(cur) && t >= cur.dur * 0.9;
+    var over = done ? '<div class="done-over" role="status"><div>' + ic('checkCircle') + '<h2>Đã hoàn thành bài này</h2><p>Xem tới ' + Math.round(t / cur.dur * 100) + '% thời lượng. Tiến độ đã được lưu.</p>' +
+      (nextL ? B.link('course', 'Bài tiếp theo: ' + nextL.title, 'btn btn-primary btn-lg', { c: item.id, lesson: nextL.id }) : '') + '<button class="btn btn-link" type="button" data-replay style="color:#fff">Xem lại</button></div></div>' : '';
+    return '<div class="stage">' +
+      '<div class="slide" aria-hidden="true"><span class="k">' + item.title + '</span><h2>' + cur.title + '</h2></div>' +
+      (playing || done ? '' : '<button class="big-play" type="button" aria-label="Phát" data-play><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></button>') +
+      '<div class="ctrl"><div class="scrub" role="slider" tabindex="0" aria-label="Vị trí video" aria-valuemin="0" aria-valuemax="' + cur.dur + '" aria-valuenow="' + Math.round(t) + '" aria-valuetext="' + mmss(t) + ' trên ' + mmss(cur.dur) + '" data-scrub>' +
+        '<span class="seen" style="width:' + (t / cur.dur * 100) + '%"></span><span class="pos" style="width:' + (t / cur.dur * 100) + '%"></span><span class="knob" style="left:' + (t / cur.dur * 100) + '%"></span></div>' +
+      '<div class="ctrl-row"><button type="button" aria-label="' + (playing ? 'Tạm dừng' : 'Phát') + '" data-play>' + ic(playing ? 'pause' : 'play') + '</button>' +
+        '<button type="button" aria-label="Tắt tiếng" class="hide-m" data-toast="Âm lượng">' + ic('headphones', 'icon-sm') + '</button><span class="num" style="padding:0 6px">' + mmss(t) + ' / ' + mmss(cur.dur) + '</span><span class="sp"></span>' +
+        '<button type="button" aria-label="Chất lượng và tốc độ" data-toast="Chất lượng: Tự động · 1080p · 720p · 480p. Tốc độ: 0.5x – 2x">1x</button>' +
+        '<button type="button" aria-label="Hình trong hình" class="hide-m" data-toast="Hình trong hình (PiP)">PiP</button>' +
+        '<button type="button" aria-label="Chế độ rạp" class="hide-m" data-toast="Chế độ rạp: ẩn mục lục, mở rộng video">' + ic('layers', 'icon-sm') + '</button>' +
+        '<button type="button" aria-label="Toàn màn hình" data-toast="Toàn màn hình">' + ic('dashboard', 'icon-sm') + '</button></div></div>' + over + '</div>';
+  }
+  function stageYoutube() {
+    return '<div class="stage"><div class="yt"><span class="yt-cap">' + cur.title + '</span><button class="yt-play" type="button" aria-label="Phát video YouTube" data-toast="Video YouTube phát trong khung nhúng; trình học không đo được thời lượng đã xem.">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg></button><span class="yt-brand">YouTube</span></div></div>';
+  }
+  /* Bài audio: dùng bảng điều khiển audio chung (phương án V2), đặt trong trang. */
+  function stageAudio() {
+    return B.audioConsole({ title: cur.title, sub: item.title + ' · bài ' + (idx + 1) + '/' + lessons.length, t: t, dur: cur.dur, playing: playing, speed: speed, cls: 'is-inline' });
+  }
+  function stagePdf() {
+    var lines = '';
+    for (var i = 0; i < 12; i++) lines += '<span class="ln" style="width:' + (60 + (i * 37 + page * 13) % 40) + '%"></span>';
+    var sheet = function (n) {
+      return '<div class="sheet" style="width:' + Math.round(560 * zoom / 100) + 'px;max-width:none"><h3>' + (n === 1 ? cur.title : 'Mẫu ' + (n - 1) + ': ' + ['Xin xác nhận lịch họp', 'Báo cáo tiến độ tuần', 'Xin lỗi khách vì giao trễ', 'Nhắc thanh toán lần 1', 'Đề nghị phê duyệt', 'Bàn giao công việc', 'Phản hồi khiếu nại', 'Mời tham dự đào tạo', 'Cảm ơn sau buổi gặp', 'Từ chối lịch sự', 'Hỏi thông tin còn thiếu', 'Thông báo nghỉ phép', 'Tổng kết dự án'][(n - 2) % 13]) + '</h3>' + lines + '<span class="pno num">' + n + ' / ' + cur.pages + '</span></div>';
+    };
+    var view = docMode === 'page' ? sheet(page) : Array.apply(null, { length: Math.min(cur.pages, 4) }).map(function (_, i) { return sheet(i + 1); }).join('') + '<p class="meta num">… tổng ' + cur.pages + ' trang, cuộn để tải thêm</p>';
+    return '<section class="doc" aria-label="Tài liệu PDF"><div class="doc-bar">' +
+      (docMode === 'page' ? '<button type="button" aria-label="Trang trước" data-pg="-1"' + (page > 1 ? '' : ' disabled') + '>' + ic('arrowLeft', 'icon-sm') + '</button><span class="pg num"><label class="sr-only" for="pgi">Trang</label><input id="pgi" value="' + page + '" inputmode="numeric" data-pgi> / ' + cur.pages + '</span>' +
+        '<button type="button" aria-label="Trang sau" data-pg="1"' + (page < cur.pages ? '' : ' disabled') + '>' + ic('arrowRight', 'icon-sm') + '</button>' : '<span class="pg num">' + cur.pages + ' trang</span>') +
+      '<span class="sp"></span><button type="button" aria-label="Thu nhỏ" data-zoom="-10"' + (zoom > 50 ? '' : ' disabled') + '>−</button><span class="pg num">' + zoom + '%</span><button type="button" aria-label="Phóng to" data-zoom="10"' + (zoom < 250 ? '' : ' disabled') + '>+</button>' +
+      '<span class="seg" role="group" aria-label="Cách xem" style="margin-left:6px"><button type="button" data-mode="page" aria-pressed="' + (docMode === 'page') + '">Từng trang</button><button type="button" data-mode="scroll" aria-pressed="' + (docMode === 'scroll') + '">Cuộn</button></span></div>' +
+      '<div class="doc-view">' + view + '</div></section>';
+  }
+  function stageOffice() {
+    var rows = [['1', 'Tiêu đề nói rõ việc cần làm và hạn', 'Đã làm'], ['2', 'Câu đầu nêu mục đích', 'Đã làm'], ['3', 'Mỗi đoạn một ý, tối đa 5 câu', ''], ['4', 'Có hành động mong muốn và hạn chót', ''], ['5', 'Đúng người nhận, CC, BCC', ''], ['6', 'Tệp đính kèm đúng bản', ''], ['7', 'Đọc lại giọng văn lịch sự', '']];
+    return '<section class="doc" aria-label="Tài liệu Office"><div class="doc-bar"><span class="pg">' + ic('file', 'icon-sm') + '</span><span class="pg">' + cur.title + '.' + (cur.ext || 'xlsx') + '</span><span class="sp"></span><span class="pg meta">Xem bằng trình xem Office</span></div>' +
+      '<div class="office"><div class="o-top">Excel · chỉ xem</div><div style="overflow:auto"><table><thead><tr><th style="width:40px"></th><th>A · Mục kiểm</th><th style="width:90px">B · Đã làm</th></tr></thead><tbody>' +
+      rows.map(function (r) { return '<tr><th>' + r[0] + '</th><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</tbody></table></div></div></section>';
+  }
+  function stagePost() {
+    return '<section class="panel post" data-post tabindex="0" aria-label="Bài viết"><article class="prose"><h2>' + cur.title + '</h2>' +
+      '<p>Một email công việc tốt giúp người nhận hiểu ngay họ cần làm gì, trước hạn nào. Cấu trúc dưới đây dùng được cho hầu hết email nội bộ và email gửi khách hàng.</p>' +
+      '<h3>1. Tiêu đề</h3><p>Nêu việc cần làm và mốc thời gian. Tránh tiêu đề chung chung như "Gửi anh/chị" hay "Thông tin".</p>' +
+      '<div class="ex"><b>Chưa tốt:</b> Gửi anh/chị<br><b>Tốt hơn:</b> Xác nhận lịch giao hàng đơn DH-20418 trước 15/12</div>' +
+      '<h3>2. Câu mở đầu</h3><p>Một câu nói mục đích. Người đọc bận thường chỉ đọc câu đầu và quyết định có đọc tiếp hay không.</p>' +
+      '<h3>3. Thân email</h3><ol><li>Mỗi đoạn một ý.</li><li>Số liệu, mã đơn, ngày tháng viết rõ.</li><li>Dài hơn 5 câu thì cân nhắc gạch đầu dòng.</li></ol>' +
+      '<h3>4. Hành động và hạn chót</h3><p>Viết rõ bạn cần người nhận làm gì: trả lời, phê duyệt, gửi tài liệu. Kèm hạn cụ thể.</p>' +
+      '<blockquote>Nhờ anh xác nhận lịch giao trước 17:00 thứ Năm (15/12) để bên em kịp xếp xe.</blockquote>' +
+      '<h3>5. Kết thư</h3><p>Lời cảm ơn ngắn, tên, chức danh, số điện thoại. Không cần nhiều lớp chữ ký.</p>' +
+      '<p>Trước khi gửi, đọc lại một lần ở vai người nhận: họ có biết mình cần làm gì không?</p></article>' +
+      '<div class="read-end">' + (isDone(cur) ? '<span class="lb-done" style="color:var(--c-success-deep);font-weight:600;display:inline-flex;gap:8px;align-items:center">' + ic('checkCircle', 'icon-sm') + 'Đã đọc xong</span>'
+        : '<button class="btn btn-primary" type="button" data-manual' + (postReadEnd ? '' : ' disabled') + '>Đã đọc xong</button><span class="meta">' + (postReadEnd ? 'Bạn đã đọc tới cuối bài.' : 'Cuộn tới cuối bài để đánh dấu đã đọc.') + '</span>') + '</div></section>';
+  }
+  function stage() {
+    if (cur.type === 'video') return cur.sub === 'youtube' ? stageYoutube() : stageVideo();
+    if (cur.type === 'audio') return stageAudio();
+    if (cur.type === 'document') return cur.sub === 'pdf' ? stagePdf() : stageOffice();
+    return stagePost();
+  }
+
+  /* Thanh dưới nội dung: trạng thái hoàn thành theo loại + bài trước / tiếp theo. */
+  function lessonBar() {
+    var left;
+    if (isDone(cur)) left = '<span class="lb-done">' + ic('checkCircle', 'icon-sm') + (doneMap[cur.id] === 'manual' ? 'Đã đánh dấu hoàn thành' : 'Đã hoàn thành') + '</span>';
+    else if (cur.type === 'video' && cur.sub === 'youtube') left = '<button class="btn btn-primary" type="button" data-manual>Đã xem xong</button><span class="lb-hint">Video YouTube không đo được thời lượng đã xem.</span>';
+    else if (cur.type === 'video' || cur.type === 'audio') left = '<span class="lb-hint">Tự hoàn thành khi ' + (cur.type === 'video' ? 'xem' : 'nghe') + ' tới 90% (đang ở ' + Math.round(t / cur.dur * 100) + '%).</span>';
+    else if (cur.type === 'document' && cur.sub === 'pdf') left = '<span class="lb-hint num">Tự hoàn thành khi mở tới trang cuối (' + (docMode === 'page' ? page : '—') + '/' + cur.pages + ').</span>';
+    else if (cur.type === 'document') left = '<button class="btn btn-primary" type="button" data-manual>Đã đọc xong</button><span class="lb-hint">Trình xem Office không báo số trang đã đọc.</span>';
+    else left = '<span class="lb-hint">Cuộn tới cuối bài rồi bấm "Đã đọc xong".</span>';
+    var nav = (prevL ? B.link('course', ic('arrowLeft', 'icon-sm') + 'Bài trước', 'btn', { c: item.id, lesson: prevL.id }) : '') +
+      (nextL ? B.link('course', 'Bài tiếp theo' + ic('arrowRight', 'icon-sm'), isDone(cur) ? 'btn btn-primary' : 'btn btn-outline', { c: item.id, lesson: nextL.id })
+        : inProgram && isDone(cur) ? B.link('submission', 'Mục tiếp theo của chương trình' + ic('arrowRight', 'icon-sm'), 'btn btn-primary') : '');
+    return '<div class="lesson-bar" aria-live="polite"><div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">' + left + '</div><div class="lb-acts">' + nav + '</div></div>';
+  }
+  function info() {
+    var st = saveFail ? '<span class="warn">' + ic('alert', 'icon-sm') + 'Chưa lưu được tiến độ, đang thử lại</span>'
+      : offline ? '<span class="warn">' + ic('alert', 'icon-sm') + 'Đang ngoại tuyến</span>'
+      : cur.sub === 'youtube' ? '<span>' + ic('info', 'icon-sm') + 'Video YouTube không lưu vị trí xem</span>'
+      : '<span class="ok">' + ic('check', 'icon-sm') + 'Đã lưu ' + (cur.type === 'document' && cur.sub === 'pdf' ? 'trang' : cur.type === 'post' ? 'vị trí đọc' : 'vị trí') + ' lúc ' + (playing ? 'vừa xong' : '10:42') + '</span>';
+    return '<div class="pl-info"><h1>' + cur.title + '</h1><p class="meta" style="font-size:14px">' + lessonMeta(cur) + ' · bài ' + (idx + 1) + '/' + lessons.length + ' của khoá "' + item.title + '"</p>' +
+      '<p class="pl-status">' + st + '<span class="num">' + ic('clock', 'icon-sm') + 'Giờ học hôm nay: ' + todayMin + ' phút</span></p></div>';
+  }
+  function outline() {
+    var doneN = lessons.filter(isDone).length;
+    var mods = detail.modules.map(function (m, mi) {
+      var mDone = m.lessons.filter(isDone).length;
+      return '<details class="ol-mod" open><summary><span>' + (mi + 1) + '. ' + m.name + '</span><span class="meta num" style="font-weight:500">' + mDone + '/' + m.lessons.length + ' ' + ic('chevronRight', 'icon-sm') + '</span></summary><ol class="ol-list">' +
+        m.lessons.map(function (l) {
+          var c = l.id === cur.id;
+          return '<li class="' + (isDone(l) ? 'is-done' : '') + '">' + B.link('course', '<span class="ol-mk">' + (isDone(l) ? ic('check', 'icon-sm') : '') + '</span><span class="ol-ico">' + ic(ICON[l.type], 'icon-sm') + '</span>' +
+            '<span class="ol-t"><b>' + l.title + '</b><small>' + lessonMeta(l) + (c ? ' · đang mở' : '') + '</small></span>', '', { c: item.id, lesson: l.id }).replace('<a ', '<a aria-current="' + c + '" ') + '</li>';
+        }).join('') + '</ol></details>';
+    }).join('');
+    return '<aside class="panel outline" aria-label="Nội dung khoá học"><div class="ol-head"><h2 class="panel-title">' + item.title + '</h2><span class="meta num">' + doneN + '/' + lessons.length + ' bài · ' + Math.round(doneN / lessons.length * 100) + '%</span>' +
+      '<div class="bar"><span class="fill" style="width:' + (doneN / lessons.length * 100) + '%"></span></div></div>' + mods + '</aside>';
+  }
+  function crumbs() {
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + (inProgram ? B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + B.link('path', 'An toàn thông tin 2026', '', { id: 'p2' }) : B.link('library', 'Kho học')) +
+      ic('chevronRight', 'icon-sm') + '<span aria-current="page">' + item.title + '</span></nav>';
+  }
+  function paint() {
+    if (P.state === 'error' || P.state === 'noseat') {
+      root.innerHTML = crumbs() + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p><b style="color:var(--c-ink)">' + (P.state === 'error' ? 'Khoá học này không thuộc gói của bạn.' : 'Bạn chưa có gói học hiệu lực.') + '</b><br>' +
+        (P.state === 'error' ? 'Có thể nội dung đã được gỡ khỏi gói. Tiến độ cũ của bạn vẫn được giữ.' : 'Liên hệ HR của công ty để được gắn gói. Kết quả đã học vẫn được giữ.') + '</p>' + B.link('path', 'Về Lộ trình của tôi', 'btn btn-outline') + '</section>';
+      return;
+    }
+    var bn = offline ? '<div class="banner banner-warn" role="status">' + ic('alert') + '<p><strong>Đang ngoại tuyến.</strong> Phần đã tải vẫn xem được; tiến độ và giờ học sẽ gửi khi có mạng lại.</p></div>' : '';
+    root.innerHTML = crumbs() + bn + '<div class="pl-grid"><div class="pl-main">' + stage() + info() + lessonBar() + '</div>' + outline() + '</div>';
+    var post = root.querySelector('[data-post]');
+    if (post) post.addEventListener('scroll', onPostScroll);
+  }
+  function onPostScroll(e) {
+    var el = e.target;
+    if (!postReadEnd && el.scrollTop + el.clientHeight >= el.scrollHeight - 24) { postReadEnd = true; var top = el.scrollTop; paint(); var p2 = root.querySelector('[data-post]'); if (p2) p2.scrollTop = top; }
+  }
+  paint();
+  /* Điện thoại: bài viết không cuộn trong khung mà cuộn cả trang. */
+  window.addEventListener('scroll', function () {
+    if (cur.type !== 'post' || postReadEnd) return;
+    var end = root.querySelector('.read-end');
+    if (end && end.getBoundingClientRect().top < window.innerHeight) { postReadEnd = true; paint(); }
+  });
+
+  function tick() {
+    t = Math.min(cur.dur, t + cur.dur / 60);
+    if (t >= cur.dur * 0.9 && !isDone(cur)) markDone('auto');
+    if (t >= cur.dur) { playing = false; clearInterval(timer); }
+    paint();
+  }
+  function setPage(p) {
+    page = Math.max(1, Math.min(cur.pages, p));
+    if (page === cur.pages && !isDone(cur)) markDone('auto');
+    paint();
+  }
+  root.addEventListener('click', function (e) {
+    var a;
+    var ca = e.target.closest('.aconsole [data-a]');
+    if (ca) {
+      var act = ca.getAttribute('data-a');
+      if (act === 'play') { playing = !playing; clearInterval(timer); if (playing) timer = setInterval(tick, 150); }
+      if (act === 'back') t = Math.max(0, t - 10);
+      if (act === 'fwd') t = Math.min(cur.dur, t + 10);
+      if (act === 'speed') speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+      if (act === 'seek') t = B.scrubAt(e, ca, cur.dur);
+      if (t >= cur.dur * 0.9 && !isDone(cur)) markDone('auto');
+      paint(); return;
+    }
+    if (e.target.closest('[data-play]')) { playing = !playing; if (playing) timer = setInterval(tick, 150); else clearInterval(timer); paint(); return; }
+    if (e.target.closest('[data-back]')) { t = Math.max(0, t - 10); paint(); return; }
+    if (e.target.closest('[data-fwd]')) { t = Math.min(cur.dur, t + 10); paint(); return; }
+    if (e.target.closest('[data-replay]')) { t = 0; paint(); return; }
+    if (e.target.closest('[data-manual]')) { markDone('manual'); paint(); return; }
+    if ((a = e.target.closest('[data-pg]'))) { setPage(page + +a.getAttribute('data-pg')); return; }
+    if ((a = e.target.closest('[data-zoom]'))) { zoom = Math.max(50, Math.min(250, zoom + +a.getAttribute('data-zoom'))); paint(); return; }
+    if ((a = e.target.closest('[data-mode]'))) { docMode = a.getAttribute('data-mode'); if (docMode === 'scroll') B.toast('Chế độ cuộn: tới trang cuối là hoàn thành'); paint(); return; }
+    if ((a = e.target.closest('[data-toast]'))) { B.toast(a.getAttribute('data-toast')); return; }
+    var sc = e.target.closest('[data-scrub]');
+    if (sc) { var r = sc.getBoundingClientRect(); t = Math.max(0, Math.min(cur.dur, (e.clientX - r.left) / r.width * cur.dur)); if (t >= cur.dur * 0.9 && !isDone(cur)) markDone('auto'); paint(); }
+  });
+  root.addEventListener('change', function (e) { if (e.target.matches('[data-pgi]')) setPage(+e.target.value || 1); });
+  root.addEventListener('keydown', function (e) {
+    if (!e.target.closest('[data-scrub]')) return;
+    if (e.key === 'ArrowRight') { t = Math.min(cur.dur, t + 5); paint(); root.querySelector('[data-scrub]').focus(); }
+    if (e.key === 'ArrowLeft') { t = Math.max(0, t - 5); paint(); root.querySelector('[data-scrub]').focus(); }
+  });
+  document.title = cur.title + ' · ' + item.title + ' · WeUp for Business';
+})();
+</script>
+</body>
+</html>

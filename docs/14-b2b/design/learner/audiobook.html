@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sách nói · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/player.css">
+<style>
+  /* Phương án V2 "Dòng thời gian cả cuốn" (chọn 07/12/2026). */
+  .ab-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 24px; align-items: start; }
+  .ab-head h1 { font-size: 40px; line-height: 48px; font-weight: 700; color: var(--c-ink); text-wrap: balance; max-width: 22ch; }
+  .ab-head p { margin-top: 6px; color: var(--c-body); font-size: var(--fs-body-lg); }
+  .ab-sum { margin-top: 10px; font-size: var(--fs-label); color: var(--c-body); font-variant-numeric: tabular-nums; }
+  .ch-table { margin-top: 28px; }
+  .ch-table tr.is-cur td { background: var(--c-primary-tint); }
+  .ch-table button.go { border: 0; background: none; padding: 0; font: inherit; color: var(--c-ink); font-weight: 500; cursor: pointer; text-align: left; }
+  .ch-table button.go:hover { color: var(--c-primary); text-decoration: underline; }
+  .ch-table a.att { display: inline-flex; gap: 6px; align-items: center; }
+  .ab-console { margin-top: 24px; }
+  .task { padding: 20px; display: grid; gap: 12px; }
+  .task dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; margin: 0; }
+  .task dt { color: var(--c-body); }
+  .task dd { margin: 0; color: var(--c-ink); font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+  .ch-cards { display: none; list-style: none; margin: 0; padding: 0; }
+  @media (max-width: 1279px) { .ab-grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 767px) {
+    .ab-head h1 { font-size: 28px; line-height: 36px; }
+    .ch-table .table-wrap { display: none; }
+    .ch-cards { display: block; }
+    .ch-cards li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 16px; }
+    .ch-cards li + li { border-top: 1px solid var(--c-border-soft); }
+    .ch-cards li.is-cur { background: var(--c-primary-tint); }
+    .ch-cards button.go { border: 0; background: none; padding: 0; font: inherit; color: var(--c-ink); text-align: left; cursor: pointer; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, qs = B.qs, mmss = B.mmss;
+  var cid = qs.get('c') || 'c7';
+  var item = D.item(cid) || D.item('c7');
+  var inProgram = cid === 'c4' || cid === 'c12';
+  B.mount({ page: 'audiobook', defaultRole: 'learner', navActive: inProgram ? 'path' : 'library', noMini: true });
+  var root = document.querySelector('[data-page-root]');
+  var chs = D.detail(item.id).chapters.map(function (c) { return Object.assign({}, c); });
+  var heard = chs.map(function (c) { return c.st === 'done' ? c.dur : (c.at || 0); });
+  var ci = Math.max(0, chs.map(function (c) { return c.st; }).indexOf('now'));
+  if (qs.get('ch')) ci = Math.max(0, Math.min(chs.length - 1, +qs.get('ch') - 1));
+  var t = heard[ci] >= chs[ci].dur ? 0 : heard[ci], playing = false, timer = null, speed = 1, todayMin = 18;
+  var SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  var TOTAL = chs.reduce(function (a, c) { return a + c.dur; }, 0);
+  function done(i) { return heard[i] >= chs[i].dur * 0.9; }
+  function doneN() { return chs.filter(function (c, i) { return done(i); }).length; }
+  function left() { return chs.reduce(function (a, c, i) { return a + Math.max(0, c.dur - heard[i]); }, 0); }
+  function bookPos() { var p = 0; for (var i = 0; i < ci; i++) p += chs[i].dur; return p + t; }
+
+  function crumbs() {
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + (inProgram ? B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + B.link('path', 'An toàn thông tin 2026', '', { id: 'p2' }) : B.link('library', 'Kho học')) +
+      ic('chevronRight', 'icon-sm') + '<span aria-current="page">' + item.title + '</span></nav>';
+  }
+  function timeline() {
+    var segs = chs.map(function (c, i) {
+      var p = Math.min(100, heard[i] / c.dur * 100);
+      return '<button class="seg' + (done(i) ? ' done' : '') + '" type="button" style="flex:' + c.dur + '" data-go="' + i + '" aria-label="Chương ' + (i + 1) + ': ' + c.title + ', đã nghe ' + Math.round(p) + '%"><span class="f" style="width:' + p + '%"></span>' +
+        (i === ci ? '<span class="knob" style="left:' + (t / c.dur * 100) + '%"></span>' : '') + '</button>';
+    }).join('');
+    var labs = chs.map(function (c, i) { return '<span style="flex:' + c.dur + '"><b>' + (i + 1) + '</b>' + mmss(c.dur) + '</span>'; }).join('');
+    return '<div class="book-tl" role="group" aria-label="Cả cuốn sách theo chương">' + segs + '</div><div class="book-tl-lab">' + labs + '</div>' +
+      '<p class="ab-sum">Cả sách ' + mmss(bookPos()) + ' / ' + mmss(TOTAL) + ' · còn ' + Math.ceil(left() / 60) + ' phút chưa nghe</p>';
+  }
+  function status(i) {
+    var p = Math.round(Math.min(100, heard[i] / chs[i].dur * 100));
+    if (done(i)) return '<span class="tag tag-ok">Đã nghe</span>';
+    if (i === ci || p) return '<span class="tag tag-primary">' + (i === ci && playing ? 'Đang phát' : 'Đang nghe') + ' ' + p + '%</span>';
+    return '<span class="tag tag-muted">Chưa nghe</span>';
+  }
+  function chapterTable() {
+    var rows = chs.map(function (c, i) {
+      return '<tr class="' + (i === ci ? 'is-cur' : '') + '"><td class="num">' + (i + 1) + '</td><td><button class="go" type="button" data-go="' + i + '">' + c.title + '</button></td><td class="num">' + mmss(c.dur) + '</td><td>' + status(i) + '</td>' +
+        '<td>' + (c.att ? '<a class="att" href="#" data-open-drawer="dr-att" data-att="' + i + '">' + ic('file', 'icon-sm') + c.att + '</a>' : '<span class="meta">—</span>') + '</td></tr>';
+    }).join('');
+    var cards = chs.map(function (c, i) {
+      return '<li class="' + (i === ci ? 'is-cur' : '') + '"><span class="ol-mk ' + (done(i) ? '' : '') + '" style="' + (done(i) ? 'background:var(--c-success-deep);border-color:var(--c-success-deep)' : i === ci ? 'border-color:var(--c-primary)' : '') + '">' + (done(i) ? ic('check', 'icon-sm') : '') + '</span>' +
+        '<button class="go" type="button" data-go="' + i + '"><b style="font-weight:500;display:block">' + (i + 1) + '. ' + c.title + '</b><span class="meta num">' + mmss(c.dur) + (c.att ? ' · có PDF' : '') + '</span></button>' + status(i) + '</li>';
+    }).join('');
+    return '<section class="panel ch-table" aria-label="Chương"><div class="table-wrap"><table class="table"><thead><tr><th>#</th><th>Chương</th><th>Thời lượng</th><th>Trạng thái</th><th>Tài liệu</th></tr></thead><tbody>' + rows + '</tbody></table></div><ul class="ch-cards">' + cards + '</ul></section>';
+  }
+  function side() {
+    if (inProgram) {
+      return '<aside class="panel task" aria-label="Nhiệm vụ"><h2 class="panel-title">Nhiệm vụ</h2><dl><dt>Loại</dt><dd><span class="tag tag-soon">Bắt buộc</span></dd><dt>Hạn</dt><dd>06/12/2026</dd><dt>Đã nghe</dt><dd>' + doneN() + '/' + chs.length + ' chương</dd><dt>Còn lại</dt><dd>' + Math.ceil(left() / 60) + ' phút</dd></dl>' +
+        '<p class="meta">Mỗi chương hoàn thành khi nghe 90%. Giờ học hôm nay: ' + todayMin + ' phút.</p></aside>';
+    }
+    return '<aside class="panel task" aria-label="Học tự chọn"><h2 class="panel-title">Học tự chọn</h2><dl><dt>Đã nghe</dt><dd>' + doneN() + '/' + chs.length + ' chương</dd><dt>Còn lại</dt><dd>' + Math.ceil(left() / 60) + ' phút</dd><dt>Giờ học hôm nay</dt><dd>' + todayMin + ' phút</dd></dl>' +
+      '<p class="meta">Không tính vào nhiệm vụ. Nếu công ty giao sách này sau, kết quả nghe được giữ.</p></aside>';
+  }
+  function consoleHtml() {
+    return B.audioConsole({ title: item.title, sub: 'Chương ' + (ci + 1) + ': ' + chs[ci].title, t: t, dur: chs[ci].dur, playing: playing, speed: speed,
+      prev: ci > 0, next: ci < chs.length - 1, doc: !!chs[ci].att, mini: true, cls: 'is-sticky ab-console' });
+  }
+  function attDrawer() {
+    return '<div class="drawer" id="dr-att" role="dialog" aria-modal="true" aria-labelledby="att-t"><div class="drawer-bg" data-close-drawer></div><div class="drawer-panel" style="width:min(640px,100vw)">' +
+      '<div class="drawer-head"><h2 id="att-t" data-att-title>Tài liệu</h2><button class="icon-btn" type="button" aria-label="Đóng" data-close-drawer>' + ic('x') + '</button></div>' +
+      '<div class="drawer-body" style="background:var(--reader-backdrop)"><div class="sheet" style="width:100%"><h3 data-att-h></h3>' +
+      [86, 72, 90, 64, 80, 70, 88, 60].map(function (w) { return '<span class="ln" style="width:' + w + '%"></span>'; }).join('') + '<span class="pno">1 / 2</span></div>' +
+      '<p class="meta">Tài liệu đi kèm chương, chỉ xem trong cổng. Âm thanh vẫn phát khi bạn đọc.</p></div></div></div>';
+  }
+  function paint() {
+    if (P.state === 'loading') { root.innerHTML = crumbs() + '<div aria-busy="true" style="display:grid;gap:14px"><div class="skel" style="height:44px;width:50%"></div><div class="skel" style="height:14px"></div><div class="skel" style="height:220px"></div></div>'; return; }
+    if (P.state === 'error' || P.state === 'noseat') {
+      root.innerHTML = crumbs() + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p><b style="color:var(--c-ink)">' + (P.state === 'error' ? 'Sách nói này không thuộc gói của bạn.' : 'Bạn chưa có gói học hiệu lực.') + '</b><br>Chương đã nghe của bạn vẫn được giữ.</p>' + B.link('library', 'Về Kho học', 'btn btn-outline') + '</section>';
+      return;
+    }
+    var all = doneN() === chs.length;
+    root.innerHTML = crumbs() + '<div class="ab-grid"><div><header class="ab-head"><h1>' + chs[ci].title + '</h1><p>Chương ' + (ci + 1) + '/' + chs.length + ' · ' + item.title + '</p></header>' +
+      timeline() + (all ? '<div class="banner banner-info" role="status" style="margin:16px 0 0">' + ic('checkCircle') + '<p><strong>Đã nghe xong cả sách.</strong> ' + (inProgram ? 'Mục tiếp theo của chương trình đang chờ.' : 'Kết quả được giữ nếu công ty giao sách này sau.') + '</p></div>' : '') +
+      chapterTable() + consoleHtml() + '</div>' + side() + '</div>';
+  }
+  paint();
+  document.body.insertAdjacentHTML('beforeend', attDrawer());
+
+  function tick() {
+    t = Math.min(chs[ci].dur, t + chs[ci].dur / 50 * speed); heard[ci] = Math.max(heard[ci], t);
+    if (heard[ci] >= chs[ci].dur * 0.9 && chs[ci].st !== 'done') { chs[ci].st = 'done'; todayMin += 1; B.toast('Đã nghe xong chương ' + (ci + 1)); }
+    if (t >= chs[ci].dur) {
+      if (ci < chs.length - 1) { ci++; t = heard[ci] >= chs[ci].dur ? 0 : heard[ci]; B.toast('Tự sang chương ' + (ci + 1) + ': ' + chs[ci].title); }
+      else { playing = false; clearInterval(timer); }
+    }
+    paint();
+  }
+  function goCh(i) { ci = i; t = done(i) ? 0 : heard[i]; paint(); }
+  function openAtt(i) { var c = chs[i]; document.querySelector('[data-att-title]').textContent = c.att; document.querySelector('[data-att-h]').textContent = c.att.replace('.pdf', ''); }
+  document.addEventListener('click', function (e) {
+    var g = e.target.closest('[data-go]'); if (g && root.contains(g)) { goCh(+g.getAttribute('data-go')); return; }
+    var at = e.target.closest('[data-att]'); if (at) { e.preventDefault(); openAtt(+at.getAttribute('data-att')); return; }
+    var a = e.target.closest('[data-a]'); if (!a || !root.contains(a)) return;
+    switch (a.getAttribute('data-a')) {
+      case 'play': playing = !playing; clearInterval(timer); if (playing) timer = setInterval(tick, 160); break;
+      case 'back': t = Math.max(0, t - 10); break;
+      case 'fwd': t = Math.min(chs[ci].dur, t + 10); heard[ci] = Math.max(heard[ci], t); break;
+      case 'prev': if (ci > 0) return goCh(ci - 1); break;
+      case 'next': if (ci < chs.length - 1) return goCh(ci + 1); break;
+      case 'speed': speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; break;
+      case 'seek': t = B.scrubAt(e, a, chs[ci].dur); break;
+      case 'doc': openAtt(ci); document.getElementById('dr-att').classList.add('open'); return;
+      case 'mini':
+        B.mini.set({ kind: 'audiobook', c: item.id, title: item.title, sub: 'Chương ' + (ci + 1) + ': ' + chs[ci].title, t: t, dur: chs[ci].dur, playing: true });
+        location.href = B.href('today'); return;
+    }
+    paint();
+  });
+  root.addEventListener('keydown', function (e) {
+    var tr = e.target.closest('[data-a="seek"]'); if (!tr) return;
+    if (e.key === 'ArrowRight') t = Math.min(chs[ci].dur, t + 5); else if (e.key === 'ArrowLeft') t = Math.max(0, t - 5); else return;
+    e.preventDefault(); paint(); var n = root.querySelector('[data-a="seek"]'); if (n) n.focus();
+  });
+  /* Mở từ thanh thu nhỏ: tiếp tục đúng vị trí. */
+  var m = B.mini.get();
+  if (m && m.kind === 'audiobook' && m.c === item.id) { t = m.t; B.mini.clear(); paint(); }
+  document.title = item.title + ' · Sách nói · WeUp for Business';
+})();
+</script>
+</body>
+</html>

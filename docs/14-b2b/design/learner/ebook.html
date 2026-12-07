@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đọc sách · WeUp for Business</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&display=swap&subset=vietnamese" rel="stylesheet">
+<link rel="stylesheet" href="../assets/tokens.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/player.css">
+<style>
+  .reader { border-radius: var(--r-card); overflow: hidden; border: 1px solid var(--reader-chrome-border); background: var(--reader-backdrop); color: var(--reader-chrome-ink); }
+  .r-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; padding: 8px 12px; background: var(--reader-chrome); border-bottom: 1px solid var(--reader-chrome-border); }
+  .r-bar button { min-width: 40px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; font: inherit; font-size: var(--fs-body); }
+  .r-bar button:hover { background: var(--reader-chrome-hover); }
+  .r-bar button[aria-pressed='true'] { background: var(--reader-chrome-hover); font-weight: 600; }
+  .r-bar .r-title { font-weight: 600; padding: 0 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r-bar .sp { flex: 1; }
+  .r-bar .zoom { display: inline-flex; align-items: center; border: 1px solid var(--reader-chrome-border); border-radius: 8px; }
+  .r-bar .zoom span { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+  .r-body { display: grid; grid-template-columns: 260px minmax(0, 1fr) 300px; min-height: 620px; }
+  .r-body.no-toc { grid-template-columns: 0 minmax(0, 1fr) 300px; }
+  .r-body.no-notes { grid-template-columns: 260px minmax(0, 1fr) 0; }
+  .r-body.no-toc.no-notes { grid-template-columns: 0 minmax(0, 1fr) 0; }
+  .r-side { background: var(--reader-chrome); overflow-y: auto; max-height: 700px; }
+  .r-toc { grid-column: 1; grid-row: 1; } .r-stage { grid-column: 2; grid-row: 1; } .r-notes { grid-column: 3; grid-row: 1; }
+  .no-toc .r-toc, .no-notes .r-notes { display: none; }
+  .r-toc { border-right: 1px solid var(--reader-chrome-border); }
+  .r-notes { border-left: 1px solid var(--reader-chrome-border); }
+  .r-side h2 { font-size: var(--fs-title-sm); padding: 16px 16px 8px; color: var(--reader-chrome-ink); }
+  .toc-l { list-style: none; margin: 0; padding: 0 8px 12px; }
+  .toc-l button { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 10px 10px; border: 0; border-radius: 8px; background: none; color: var(--reader-chrome-ink); text-align: left; font: inherit; cursor: pointer; }
+  .toc-l button:hover { background: var(--reader-chrome-hover); }
+  .toc-l button[aria-current='true'] { background: var(--reader-chrome-hover); font-weight: 600; }
+  .toc-l span.n { color: var(--reader-chrome-muted); font-variant-numeric: tabular-nums; }
+  .note-l { list-style: none; margin: 0; padding: 0 12px 12px; display: grid; gap: 10px; }
+  .note { padding: 12px; border-radius: 10px; background: var(--reader-sheet); border: 1px solid var(--reader-chrome-border); display: grid; gap: 6px; font-size: var(--fs-body); }
+  .note q { quotes: none; padding-left: 10px; border-left: 0; display: block; color: var(--reader-chrome-ink); }
+  .note .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; vertical-align: 0; }
+  .note .n-meta { display: flex; justify-content: space-between; color: var(--reader-chrome-muted); font-size: var(--fs-label); }
+  .note button { border: 0; background: none; color: var(--reader-chrome-muted); cursor: pointer; font: inherit; font-size: var(--fs-label); padding: 2px 4px; }
+  .r-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 28px 56px; overflow: auto; }
+  .spread { display: grid; grid-template-columns: 1fr 1fr; gap: 0; width: min(100%, 860px); transform-origin: top center; box-shadow: 0 6px 24px rgba(15, 23, 42, 0.18); }
+  .spread.single { grid-template-columns: 1fr; width: min(100%, 440px); }
+  .pg { background: var(--reader-sheet); aspect-ratio: 1 / 1.414; padding: 9% 10% 7%; display: grid; grid-template-rows: auto 1fr auto; gap: 12px; color: var(--reader-chrome-ink); font-size: 14px; line-height: 1.7; position: relative; }
+  .pg + .pg { border-left: 1px solid var(--reader-chrome-border); }
+  .pg h3 { font-size: 17px; line-height: 1.35; }
+  .pg .txt { display: grid; align-content: start; gap: 10px; }
+  .pg .s { cursor: text; border-radius: 3px; }
+  .pg .s:hover { background: var(--reader-chrome-hover); }
+  .pg .s[data-hl] { padding: 1px 0; }
+  .pg .pno { text-align: center; font-size: 11px; color: var(--reader-chrome-muted); font-variant-numeric: tabular-nums; }
+  .nav-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--reader-chrome-border); background: var(--reader-chrome); color: var(--reader-chrome-ink); display: grid; place-items: center; cursor: pointer; }
+  .nav-arrow[disabled] { opacity: 0.35; cursor: not-allowed; }
+  .nav-arrow.l { left: 6px; } .nav-arrow.r { right: 6px; }
+  .r-foot { display: flex; align-items: center; gap: 16px; padding: 10px 16px; background: var(--reader-chrome); border-top: 1px solid var(--reader-chrome-border); font-size: var(--fs-body); }
+  .r-foot input[type=range] { flex: 1; accent-color: var(--c-primary); height: 24px; }
+  [data-reader-theme='dark'] .r-foot input[type=range] { accent-color: #e2e8f0; }
+  .r-foot .num { white-space: nowrap; }
+  .hl-pop { position: absolute; z-index: 30; width: 300px; padding: 14px; border-radius: 12px; background: #fff; color: var(--c-ink); box-shadow: var(--sh-overlay); display: grid; gap: 10px; }
+  .hl-pop q { quotes: none; font-size: 13px; color: var(--c-body); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .swatches { display: flex; gap: 8px; }
+  .swatches button { width: 32px; height: 32px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+  .swatches button[aria-pressed='true'] { border-color: var(--c-ink); }
+  .hl-pop textarea { width: 100%; min-height: 64px; border: 1px solid var(--c-border-input); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: 14px; resize: vertical; }
+  .hl-pop .acts { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .finish { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-radius: var(--r-item); background: var(--c-success-tint); color: var(--c-ink); border: 1px solid #b7eb8f; }
+  .finish .icon { color: var(--c-success-deep); }
+  .focus .r-bar, .focus .r-side, .focus .r-foot { display: none; }
+  .focus .r-body { grid-template-columns: 0 minmax(0, 1fr) 0; min-height: 75vh; }
+  .focus-exit { position: absolute; right: 12px; top: 12px; z-index: 20; }
+  @media (max-width: 1279px) { .r-body, .r-body.no-toc, .r-body.no-notes { grid-template-columns: 0 minmax(0, 1fr) 0; } .r-side { position: absolute; top: 0; bottom: 0; width: min(300px, 85%); z-index: 25; box-shadow: var(--sh-overlay); max-height: none; } .r-toc { left: 0; } .r-notes { right: 0; } .r-body { position: relative; } }
+  @media (max-width: 767px) {
+    .reader { border-radius: 0; margin: 0 -16px; border-left: 0; border-right: 0; }
+    .r-stage { padding: 16px 8px 16px; }
+    .nav-arrow { display: none; }
+    .r-bar .hide-m { display: none; }
+    .r-foot { flex-wrap: wrap; gap: 8px; }
+    .hl-pop { left: 8px !important; right: 8px; width: auto; }
+  }
+</style>
+</head>
+<body>
+<script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
+<script>
+(function () {
+  var B = B2B, P = B.P, ic = B.icon, D = DEMO, qs = B.qs;
+  var cid = qs.get('c') || 'c6';
+  var item = D.item(cid) || D.item('c6');
+  var inProgram = cid === 'c3';
+  B.mount({ page: 'ebook', defaultRole: 'learner', navActive: inProgram ? 'path' : 'library' });
+  var root = document.querySelector('[data-page-root]');
+  var dt = D.detail(item.id);
+  var total = dt.pages;
+  var single = window.innerWidth < 768;
+  var page = Math.max(1, Math.min(total, +(qs.get('page') || dt.page)));
+  if (!single && page % 2 === 0) page -= 1;
+  var zoom = 100, theme = qs.get('theme') === 'dark' ? 'dark' : 'light', focus = false;
+  var showToc = window.innerWidth >= 1280, showNotes = window.innerWidth >= 1536;
+  var finished = page + (single ? 0 : 1) >= total;
+  var todayMin = 18;
+  var COLORS = [['#F9FF4DCC', 'Vàng'], ['#7BBDFFCC', 'Xanh'], ['#FFACACCC', 'Hồng'], ['#EABFFFCC', 'Tím'], ['transparent', 'Không tô']];
+  var notes = [
+    { p: Math.max(1, page - 4), s: 2, c: 0, q: 'Người bận đọc câu đầu để quyết định có đọc tiếp hay không.', note: 'Áp dụng cho email gửi sếp.' },
+    { p: page, s: 1, c: 1, q: 'Nói điều quan trọng nhất trước, lý do sau.', note: '' }
+  ];
+  var pop = null;
+
+  var SENT = ['Nói điều quan trọng nhất trước, lý do sau.', 'Người bận đọc câu đầu để quyết định có đọc tiếp hay không.', 'Mỗi đoạn chỉ nên mang một ý, nếu có hai ý hãy tách làm hai đoạn.',
+    'Con số cụ thể thuyết phục hơn tính từ: "giảm 12%" rõ hơn "giảm đáng kể".', 'Khi giao việc, nói rõ ai làm, làm gì và hạn nào.', 'Câu hỏi đóng giúp nhận được câu trả lời nhanh.',
+    'Đọc lại tin nhắn ở vai người nhận trước khi gửi.', 'Giọng văn lịch sự không có nghĩa là vòng vo.', 'Tránh viết tắt mà người nhận có thể không hiểu.'];
+  function chapterOf(p) { var ch = dt.toc[0]; dt.toc.forEach(function (t) { if (t[1] <= p) ch = t; }); return ch; }
+  function hlOf(p, s) { return notes.filter(function (n) { return n.p === p && n.s === s; })[0]; }
+  function pageHtml(p) {
+    if (p > total) return '<div class="pg" aria-hidden="true"></div>';
+    var ch = chapterOf(p), isStart = ch[1] === p;
+    var sents = [0, 1, 2, 3, 4].map(function (k) {
+      var s = (p * 3 + k) % SENT.length, h = hlOf(p, k);
+      return '<span class="s" data-p="' + p + '" data-s="' + k + '"' + (h ? ' data-hl style="background:' + COLORS[h.c][0] + '"' : '') + '>' + SENT[s] + '</span>';
+    }).join(' ');
+    return '<div class="pg"><h3>' + (isStart ? ch[0] : '') + '</h3><div class="txt"><p>' + sents + '</p><p>' + SENT[(p + 5) % SENT.length] + ' ' + SENT[(p + 7) % SENT.length] + '</p></div><span class="pno">' + p + '</span></div>';
+  }
+  function reader() {
+    var pct = Math.round(Math.min(total, page + (single ? 0 : 1)) / total * 100);
+    var cur = chapterOf(page);
+    var toc = '<aside class="r-side r-toc" aria-label="Mục lục"><h2>Mục lục</h2><ul class="toc-l">' + dt.toc.map(function (t) {
+      return '<li><button type="button" data-goto="' + t[1] + '" aria-current="' + (t === cur) + '"><span>' + t[0] + '</span><span class="n">' + t[1] + '</span></button></li>';
+    }).join('') + '</ul></aside>';
+    var nl = notes.slice().sort(function (a, b) { return a.p - b.p; }).map(function (n, i) {
+      return '<li class="note"><div class="n-meta"><span><span class="dot" style="background:' + (n.c === 4 ? '#cbd5e1' : COLORS[n.c][0]) + '"></span>Trang ' + n.p + '</span><span><button type="button" data-goto="' + n.p + '">Mở</button><button type="button" data-del="' + notes.indexOf(n) + '">Xoá</button></span></div>' +
+        (n.q ? '<q>' + n.q + '</q>' : '') + (n.note ? '<span>' + n.note + '</span>' : '') + '</li>';
+    }).join('');
+    var notesPanel = '<aside class="r-side r-notes" aria-label="Ghi chú của bạn"><h2>Ghi chú của bạn</h2><p class="meta" style="padding:0 16px 10px;color:var(--reader-chrome-muted)">Chỉ bạn thấy. HR và quản lý không xem được.</p><ul class="note-l">' +
+      (nl || '<li class="meta" style="padding:8px 4px;color:var(--reader-chrome-muted)">Chạm vào một câu trên trang để tô màu và ghi chú.</li>') + '</ul></aside>';
+    var spread = single ? pageHtml(page) : pageHtml(page) + pageHtml(page + 1);
+    return '<section class="reader' + (focus ? ' focus' : '') + '" data-reader-theme="' + theme + '" aria-label="Trình đọc sách">' +
+      '<div class="r-bar"><button type="button" aria-pressed="' + showToc + '" data-tog="toc">' + ic('menu', 'icon-sm') + '<span class="hide-m">Mục lục</span></button><span class="r-title">' + item.title + '</span><span class="sp"></span>' +
+        '<button type="button" data-quick aria-label="Ghi chú nhanh cho trang này">' + ic('edit', 'icon-sm') + '<span class="hide-m">Ghi chú</span></button>' +
+        '<span class="zoom hide-m"><button type="button" aria-label="Thu nhỏ" data-zoom="-25">−</button><span>' + zoom + '%</span><button type="button" aria-label="Phóng to" data-zoom="25">+</button></span>' +
+        '<button type="button" data-theme aria-label="Đổi nền ' + (theme === 'dark' ? 'sáng' : 'tối') + '">' + ic('sun', 'icon-sm') + '<span class="hide-m">' + (theme === 'dark' ? 'Nền sáng' : 'Nền tối') + '</span></button>' +
+        '<button type="button" data-focus aria-label="Chế độ tập trung">' + ic('eye', 'icon-sm') + '<span class="hide-m">Tập trung</span></button>' +
+        '<button type="button" aria-pressed="' + showNotes + '" data-tog="notes" aria-label="Danh sách ghi chú">' + ic('message', 'icon-sm') + '<span class="num">' + notes.length + '</span></button></div>' +
+      '<div class="r-body' + (showToc ? '' : ' no-toc') + (showNotes ? '' : ' no-notes') + '">' + toc +
+        '<div class="r-stage">' + (focus ? '<button class="btn focus-exit" type="button" data-focus>Thoát tập trung (Esc)</button>' : '') +
+        '<button class="nav-arrow l" type="button" aria-label="Trang trước" data-turn="-1"' + (page > 1 ? '' : ' disabled') + '>' + ic('arrowLeft', 'icon-sm') + '</button>' +
+        '<div class="spread' + (single ? ' single' : '') + '" style="transform:scale(' + zoom / 100 + ')">' + spread + '</div>' +
+        '<button class="nav-arrow r" type="button" aria-label="Trang sau" data-turn="1"' + (page + (single ? 0 : 1) < total ? '' : ' disabled') + '>' + ic('arrowRight', 'icon-sm') + '</button>' + (pop || '') + '</div>' +
+        notesPanel + '</div>' +
+      '<div class="r-foot"><span class="num">' + (single ? 'Trang ' + page : 'Trang ' + page + '–' + Math.min(total, page + 1)) + ' / ' + total + '</span>' +
+        '<label class="sr-only" for="pr">Tới trang</label><input id="pr" type="range" min="1" max="' + total + '" step="' + (single ? 1 : 2) + '" value="' + page + '" data-range>' +
+        '<span class="num">' + pct + '%</span>' + (single ? '<button class="btn" type="button" data-turn="-1"' + (page > 1 ? '' : ' disabled') + ' aria-label="Trang trước">' + ic('arrowLeft', 'icon-sm') + '</button><button class="btn" type="button" data-turn="1"' + (page < total ? '' : ' disabled') + ' aria-label="Trang sau">' + ic('arrowRight', 'icon-sm') + '</button>' : '') + '</div></section>';
+  }
+  function info() {
+    return '<div class="pl-info"><h1>' + item.title + '</h1><p class="meta" style="font-size:14px">Sách điện tử · ' + total + ' trang' + (inProgram ? ' · mục 3/9 của "An toàn thông tin 2026"' : ' · học tự chọn, không tính vào nhiệm vụ') + '</p>' +
+      '<p class="pl-status"><span class="ok">' + ic('check', 'icon-sm') + 'Đã lưu trang ' + page + ' lúc 10:42</span><span class="num">' + ic('clock', 'icon-sm') + 'Giờ học hôm nay: ' + todayMin + ' phút</span></p></div>';
+  }
+  function crumbs() {
+    return '<nav class="crumbs" aria-label="Đường dẫn">' + (inProgram ? B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + B.link('path', 'An toàn thông tin 2026', '', { id: 'p2' }) : B.link('library', 'Kho học')) +
+      ic('chevronRight', 'icon-sm') + '<span aria-current="page">' + item.title + '</span></nav>';
+  }
+  function paint() {
+    if (P.state === 'loading') { root.innerHTML = crumbs() + '<section class="reader" data-reader-theme="' + theme + '" aria-busy="true"><div class="r-stage" style="min-height:520px"><div class="spread"><div class="pg"><div class="skel" style="height:100%"></div></div><div class="pg"><div class="skel" style="height:100%"></div></div></div></div></section>'; return; }
+    if (P.state === 'error' || P.state === 'noseat') {
+      root.innerHTML = crumbs() + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p><b style="color:var(--c-ink)">' + (P.state === 'error' ? 'Sách này không thuộc gói của bạn.' : 'Bạn chưa có gói học hiệu lực.') + '</b><br>Trang đã đọc và ghi chú của bạn vẫn được giữ.</p>' + B.link('library', 'Về Kho học', 'btn btn-outline') + '</section>';
+      return;
+    }
+    var fin = finished ? '<div class="finish" role="status">' + ic('checkCircle') + '<span><b>Bạn đã đọc tới trang cuối.</b> Sách được tính là đã hoàn thành' + (inProgram ? '; mục tiếp theo của chương trình đang chờ.' : '.') + '</span>' +
+      (inProgram ? B.link('audiobook', 'Mục tiếp theo', 'btn btn-primary', { c: 'c4' }) : '') + '</div>' : '';
+    root.innerHTML = crumbs() + '<div class="pl-main">' + reader() + fin + info() + '</div>';
+  }
+  paint();
+
+  function turn(d) {
+    var step = single ? 1 : 2;
+    page = Math.max(1, Math.min(single ? total : (total % 2 ? total : total - 1), page + d * step));
+    pop = null;
+    if (!finished && page + (single ? 0 : 1) >= total) { finished = true; B.toast('Đã đọc tới trang cuối: sách hoàn thành'); }
+    paint();
+  }
+  function openPop(el, p, s, quick) {
+    var r = el.getBoundingClientRect(), host = root.querySelector('.r-stage').getBoundingClientRect();
+    var top = Math.max(8, r.bottom - host.top + 8), left = Math.max(8, Math.min(host.width - 308, r.left - host.left));
+    var h = quick ? null : hlOf(p, s);
+    pop = '<div class="hl-pop" role="dialog" aria-label="Tô màu và ghi chú" style="top:' + top + 'px;left:' + left + 'px">' +
+      (quick ? '<b>Ghi chú cho trang ' + p + '</b>' : '<q>' + el.textContent + '</q><div class="swatches" role="group" aria-label="Màu tô">' + COLORS.map(function (c, i) {
+        return '<button type="button" data-col="' + i + '" aria-label="' + c[1] + '" aria-pressed="' + ((h ? h.c : 0) === i) + '" style="background:' + (i === 4 ? '#fff' : c[0]) + ';' + (i === 4 ? 'border-color:#cbd5e1' : '') + '"></button>';
+      }).join('') + '</div>') +
+      '<label class="sr-only" for="nt">Ghi chú</label><textarea id="nt" maxlength="200" placeholder="Ghi chú (tối đa 200 ký tự)">' + (h ? h.note : '') + '</textarea>' +
+      '<div class="acts"><span class="meta">Chỉ bạn thấy</span><span><button class="btn btn-link" type="button" data-pop-close>Huỷ</button><button class="btn btn-primary" type="button" data-pop-save data-p="' + p + '" data-s="' + (quick ? -1 : s) + '">Lưu</button></span></div></div>';
+    paint();
+    var ta = root.querySelector('#nt'); if (ta) ta.focus();
+  }
+  var chosen = 0;
+  root.addEventListener('click', function (e) {
+    var a;
+    if ((a = e.target.closest('[data-turn]'))) { turn(+a.getAttribute('data-turn')); return; }
+    if ((a = e.target.closest('[data-goto]'))) { var g = +a.getAttribute('data-goto'); page = single ? g : (g % 2 ? g : g - 1); pop = null; if (window.innerWidth < 1280) { showToc = false; showNotes = false; } turn(0); return; }
+    if ((a = e.target.closest('[data-tog]'))) { if (a.getAttribute('data-tog') === 'toc') { showToc = !showToc; if (window.innerWidth < 1280) showNotes = false; } else { showNotes = !showNotes; if (window.innerWidth < 1280) showToc = false; } paint(); return; }
+    if ((a = e.target.closest('[data-zoom]'))) { zoom = Math.max(50, Math.min(200, zoom + +a.getAttribute('data-zoom'))); paint(); return; }
+    if (e.target.closest('[data-theme]')) { theme = theme === 'dark' ? 'light' : 'dark'; paint(); return; }
+    if (e.target.closest('[data-focus]')) { focus = !focus; pop = null; paint(); return; }
+    if (e.target.closest('[data-quick]')) { var pgEl = root.querySelector('.pg .txt'); if (pgEl) openPop(pgEl, page, -1, true); return; }
+    if ((a = e.target.closest('[data-del]'))) { notes.splice(+a.getAttribute('data-del'), 1); paint(); B.toast('Đã xoá ghi chú'); return; }
+    if ((a = e.target.closest('[data-col]'))) { chosen = +a.getAttribute('data-col'); a.parentNode.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', b === a); }); return; }
+    if (e.target.closest('[data-pop-close]')) { pop = null; paint(); return; }
+    if ((a = e.target.closest('[data-pop-save]'))) {
+      var p = +a.getAttribute('data-p'), s = +a.getAttribute('data-s'), txt = root.querySelector('#nt').value.trim();
+      if (s < 0) { if (txt) notes.push({ p: p, s: -1, c: 4, q: '', note: txt }); }
+      else { var h = hlOf(p, s), q = root.querySelector('.hl-pop q').textContent; if (h) { h.c = chosen; h.note = txt; } else notes.push({ p: p, s: s, c: chosen, q: q, note: txt }); }
+      pop = null; showNotes = window.innerWidth >= 1280 ? true : showNotes; paint(); B.toast('Đã lưu ghi chú'); return;
+    }
+    if ((a = e.target.closest('.pg .s'))) { var hh = hlOf(+a.getAttribute('data-p'), +a.getAttribute('data-s')); chosen = hh ? hh.c : 0; openPop(a, +a.getAttribute('data-p'), +a.getAttribute('data-s'), false); return; }
+    if (focus && e.target.closest('.r-stage') && !e.target.closest('.hl-pop')) { focus = false; paint(); }
+  });
+  root.addEventListener('change', function (e) { if (e.target.matches('[data-range]')) { page = +e.target.value; turn(0); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.target.closest('textarea,input')) return;
+    if (e.key === 'ArrowRight') turn(1);
+    if (e.key === 'ArrowLeft') turn(-1);
+    if (e.key === 'Escape' && (focus || pop)) { focus = false; pop = null; paint(); }
+  });
+  document.title = item.title + ' · WeUp for Business';
+})();
+</script>
+</body>
+</html>

@@ -77,7 +77,7 @@
   var pid = B.qs.get('id') || 'p2';
   var isNew = pid === 'new';
   var prog = D.programList.filter(function (p) { return p.id === pid; })[0] || D.programList[0];
-  var TICON = { video: 'video', ebook: 'book', audio: 'headphones', podcast: 'mic', quiz: 'quiz', task: 'upload' };
+  var TICON = { course: 'video', ebook: 'book', audio: 'headphones', podcast: 'mic', quiz: 'quiz', task: 'upload' };
   function cat(id) { return D.catalog.filter(function (c) { return c.id === id; })[0]; }
 
   /* Danh sách bài trong chương trình (minh hoạ cho "An toàn thông tin 2026"). */
@@ -110,7 +110,7 @@
 
   function library() {
     var used = seq.map(function (s) { return s.ref; });
-    var types = [['all', 'Tất cả'], ['video', 'Khoá video'], ['ebook', 'Sách điện tử'], ['audio', 'Sách nói'], ['podcast', 'Podcast']];
+    var types = [['all', 'Tất cả'], ['course', 'Khoá học'], ['ebook', 'Sách điện tử'], ['audio', 'Sách nói'], ['podcast', 'Podcast']];
     var items = D.catalog.filter(function (c) { return filter === 'all' || c.type === filter; }).map(function (c) {
       var has = used.indexOf(c.id) >= 0;
       return '<li class="lib-item">' + tIco(c.type) + '<span style="min-width:0"><span class="it-t">' + c.title + '</span><span class="it-m">' + D.TYPE[c.type] + ' · ' + c.len + ' · ' + D.pkgName(c.pkg) + '</span></span>' +

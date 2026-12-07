@@ -51,6 +51,7 @@
 | Thu hẹp nhận cookie ở `authenticateToken` của auth-service | Không cần cho B2B sau R1 |
 | Bảng tổng hợp báo cáo | Chỉ khi đo tải theo Q09 không đạt (R12) |
 | Lỗ hổng JWT giả trên GET B2C | Việc riêng, `TODOS.md` P1 |
+| AI Studio (chat AI cạnh trình học), ebook nhiều ngôn ngữ, podcast nhiều tập | Không làm ở phase Web (người dùng 07/12/2026) |
 
 ---
 
@@ -315,8 +316,8 @@ Bài nộp:     draft ──nộp──► submitted ──chấm──► passe
 | B23 | Một nội dung nhiều nguồn giao; giao trùng không tạo thừa; hạn hiển thị = hạn gần nhất; gỡ một nguồn tính lại từ các nguồn còn lại | §7 |
 | B24 | Gỡ nhiệm vụ giữ dấu vết; đợt giao đã phát hành giữ phiên bản chương trình | §7 |
 | B25 | Trang Hôm nay: quá hạn / sắp hạn → đang học dở → phản hồi mới; không giỏ hàng, không giá | §12.2 |
-| B26 | Dùng trình học B2C qua package player + adapter B2B; tiến độ gộp đơn điệu: đã xem = max, hoàn thành không lùi, vị trí theo `clientUpdatedAt` mới nhất, ebook trang xa nhất = max | R7, R11 |
-| B27 | Khóa hoàn thành khi đủ bài bắt buộc; ebook trang cuối / audio đủ chương là tín hiệu hoàn thành nội dung; chương trình có đánh giá cần đạt đánh giá | §8 |
+| B26 | Dùng trình học B2C qua package player + adapter B2B, mỗi loại nội dung một trình học: khoá học (bài `video` HLS/YouTube, `audio`, `document` PDF/Office, `post`), ebook (PDF lật trang), sách nói (chương), podcast (một bản ghi audio/video). Tiến độ gộp đơn điệu: đã xem = max, hoàn thành không lùi, vị trí theo `clientUpdatedAt` mới nhất, ebook trang xa nhất = max | R7, R11, §9.1 |
+| B27 | Mỗi loại nội dung hoàn thành theo bảng §9.1; chương trình hoàn thành khi xong các mục bắt buộc và đạt đánh giá (nếu có). Hoàn thành bằng tay lưu nguồn `manual` để báo cáo phân biệt | §8, §9.1 |
 | B28 | Mặc định không tính tiến độ trước ngày giao; HR bật "cho công nhận kết quả cũ" theo chương trình, người học tự bấm "Dùng kết quả đã có" (lưu nguồn + thời điểm); quiz / bài nộp vẫn làm mới; học lại tạo attempt mới | C7 |
 | B29 | Báo cáo DN chỉ gồm hoạt động thuộc không gian DN | P4 |
 | B30 | Quiz: điểm cao nhất trong lần hợp lệ; số lần, điểm đạt cấu hình theo quiz; hạn ở server, autosave, job chốt attempt bỏ dở | Q07 (PO 04/12), R8 |
@@ -332,6 +333,25 @@ Bài nộp:     draft ──nộp──► submitted ──chấm──► passe
 | B40 | Thông báo: mời, giao học, nhắc hạn (7 và 1 ngày), quá hạn (≤ 1 lần/tuần), nhận bài, phản hồi, hợp đồng (30 và 7 ngày), vượt chỗ (7 và 1 ngày trước mốc 30 ngày), lỗi; email + chuông thông báo trong cổng (realtime); không web push; chống gửi trùng khi retry | S1-1, C14 (PO 04/12) |
 | B41 | Người học tắt được email nhắc thông thường; email chỉ chứa dữ liệu tối thiểu | §13 |
 | B42 | CMS: DN, nhiều gói, nội dung từng gói, số chỗ theo gói, HR đầu tiên, import, bàn giao, gia hạn / hủy, chuyển người giữa gói, cờ vượt chỗ, lời mời lỗi, nhật ký | §10.4, §12 |
+
+### 9.1 Hoàn thành và học tiếp theo loại nội dung (chốt 07/12/2026)
+
+Thống nhất cho B2B; khác web cá nhân ở các dòng ghi "mới" / "sửa". Giờ học mọi loại vẫn theo B38.
+
+| Loại | Hoàn thành khi | Học tiếp từ | So với web cá nhân |
+|---|---|---|---|
+| Bài video HLS/MP4 | Xem ≥ 90% thời lượng | Giây đã lưu | Giữ |
+| Bài video YouTube | Người học bấm "Đã xem xong" (không đo được thời lượng); nguồn `manual` | Đầu bài | Thêm nút rõ ràng |
+| Bài audio | Nghe ≥ 90% | Giây đã lưu | Mới: web cá nhân không lưu tiến độ audio |
+| Bài tài liệu PDF | Mở tới trang cuối (kể cả qua thanh kéo / nhập số trang / chế độ cuộn) | Trang đã lưu | Sửa: PDF 1 trang và nhảy trang vẫn hoàn thành |
+| Bài tài liệu Office | Bấm "Đã đọc xong"; nguồn `manual` | — | Mới |
+| Bài viết | Cuộn tới cuối bài thì nút "Đã đọc xong" mới bật; nguồn `manual` | Vị trí cuộn | Sửa: chặn bấm khi chưa đọc |
+| Khoá học | Xong mọi bài | Bài gần nhất chưa xong | Sửa: web cá nhân mở lại bài vừa xong |
+| Ebook | Tới trang cuối | Trang đã lưu | Giữ |
+| Sách nói | Mỗi chương nghe ≥ 90%; sách xong khi đủ chương | Chương + giây | Giữ |
+| Podcast | Nghe / xem ≥ 90% | Giây đã lưu | Mới: web cá nhân không có hoàn thành |
+
+Ghi chú và highlight ebook là dữ liệu riêng của người học trong không gian DN (không chia sẻ với HR / Manager / CEO, không đưa vào báo cáo).
 
 ---
 
@@ -394,6 +414,8 @@ Bài nộp:     draft ──nộp──► submitted ──chấm──► passe
 | GET | `/orgs/{orgId}/attempts/{id}/media/{assetId}` | `learn.self` | URL ký ngắn hạn |
 | PUT | `/orgs/{orgId}/attempts/{id}/progress` | `learn.self` | `{ lessonId, watchedSeconds, position, completed, clientUpdatedAt }`; gộp đơn điệu (R7) |
 | POST | `/orgs/{orgId}/attempts/{id}/heartbeat` | `learn.self` | `{ mode: playing \| reading, clientTs }` mỗi 30 giây → 204; server áp quy tắc giờ học B38 (khoá Redis theo người để chỉ tính một lần) |
+| POST | `/orgs/{orgId}/attempts/{id}/lessons/{lessonId}/complete` | `learn.self` | `{ source: auto \| manual }`; điều kiện theo loại bài ở §9.1 (server kiểm `auto` với tiến độ đã lưu) |
+| GET / POST / PATCH / DELETE | `/orgs/{orgId}/me/notes[/{id}]` | `learn.self` | ghi chú + highlight ebook `{ contentId, page, range?, color, text ≤ 200 }`; riêng của membership, không vào báo cáo |
 | POST | `/orgs/{orgId}/quiz-attempts` | `learn.self` | `{ quizId, obligationId }` → `{ attemptId, startedAt, deadlineAt }` |
 | PUT | `/orgs/{orgId}/quiz-attempts/{id}/answers/{questionId}` | `learn.self` | autosave; sau hạn → `QUIZ_DEADLINE_PASSED` |
 | POST | `/orgs/{orgId}/quiz-attempts/{id}/submit` | `learn.self` | idempotent |
@@ -469,7 +491,12 @@ Thanh trên: logo WeUp + logo DN cao 24px (nếu có) + tên DN (bấm để đ�
 | Học tập | Hôm nay | `hom-nay` | `GET me/today` |
 | | Lộ trình của tôi (danh sách, chi tiết) | `lo-trinh`, `lo-trinh/{id}` | `GET me/obligations[/{id}]`, `POST …/credit-prior` |
 | | Kho học | `kho-hoc` | `GET catalog`, `POST attempts` |
-| | Trình học | `hoc/{attemptId}` | `GET attempts/{id}/contents`, `/media`, `PUT …/progress` |
+| | Trình học (theo loại nội dung; `hoc/{attemptId}` chọn trình học theo loại) | `hoc/{attemptId}` | `GET attempts/{id}/contents`, `/media`, `PUT …/progress`, `POST …/heartbeat` |
+| | · Khoá học: mục lục chương → bài, 6 dạng bài (§9.1), bài trước / tiếp theo | `hoc/{attemptId}?bai={lessonId}` | như trên + `POST …/lessons/{id}/complete` (`source: auto \| manual`) |
+| | · Đọc sách: PDF lật trang, mục lục, zoom, sáng / tối, tập trung, highlight + ghi chú riêng | `hoc/{attemptId}` | như trên + `GET / POST / PATCH / DELETE me/notes` (theo membership) |
+| | · Sách nói (thiết kế "Dòng thời gian cả cuốn", chọn 07/12): tên chương cỡ lớn, thanh cả cuốn chia đoạn theo chương (độ rộng = thời lượng, tô phần đã nghe, bấm để nhảy chương), bảng chương (thời lượng, trạng thái, PDF), bảng điều khiển neo đáy (chương trước/sau, ±10 giây, tốc độ, tài liệu, thu nhỏ); tự sang chương tiếp | `hoc/{attemptId}` | như trên (vị trí = chương + giây) |
+| | · Podcast: một bản ghi audio (cùng bảng điều khiển audio) hoặc video | `hoc/{attemptId}` | như trên |
+| | Thanh nghe thu nhỏ = chính bảng điều khiển audio, neo đáy mọi màn cổng (sách nói / podcast); bài audio trong khoá học dùng cùng component đặt trong trang | mọi màn cổng | trạng thái phía client; tiến độ lưu như trình học |
 | | Quiz | `quiz/{attemptId}` | `POST quiz-attempts`, `PUT …/answers`, `POST …/submit` |
 | | Nộp bài | `nop-bai/{obligationId}` | `POST submissions/uploads`, `POST submissions` |
 | Quản lý nhóm | Chờ chấm (Manager; HR với lọc "Chưa có người chấm") | `cho-cham`, `cho-cham/{submissionId}` | `GET reviews/pending`, `POST …/reviews` |
@@ -505,7 +532,10 @@ Lỗi tải theo **từng khối** (khối lỗi có "Thử lại", khối khác
 | Handoff | "Đang chuyển sang không gian doanh nghiệp…" | — | `HANDOFF_INVALID` → "Thử lại" | màn đầu theo §12.2 | — |
 | Lời mời | skeleton | — | `INVITE_EXPIRED`, `INVITE_EMAIL_MISMATCH`, `INVITE_NOT_FOUND` (§11) | "Bạn đã tham gia {DN}" → vào DN | đã chấp nhận → vào thẳng DN |
 | Hôm nay | skeleton theo khối | "Chưa có nhiệm vụ nào" + liên kết Kho học | khối lỗi + "Thử lại"; `NO_ACTIVE_SEAT` → "Bạn chưa có gói học hiệu lực, liên hệ HR" (vẫn xem kết quả cũ) | — | nội dung bị gỡ: nhãn "Ngừng cấp nội dung", không tính trễ |
-| Trình học | spinner player | — | `CONTENT_NOT_IN_PACKAGE`; lỗi lưu → "Chưa lưu được tiến độ, đang thử lại" | "Đã hoàn thành" + bài tiếp theo | mất mạng: phát phần đã tải, "Đang ngoại tuyến" |
+| Trình học (mọi loại) | spinner / skeleton | — | `CONTENT_NOT_IN_PACKAGE`, `NO_ACTIVE_SEAT` (giữ tiến độ cũ); lỗi lưu → "Chưa lưu được tiến độ, đang thử lại" | "Đã hoàn thành" + bài / mục tiếp theo | mất mạng: phát phần đã tải, "Đang ngoại tuyến"; dòng gợi ý điều kiện hoàn thành theo §9.1 |
+| Khoá học – YouTube / Office / bài viết | — | — | — | nút "Đã xem xong" / "Đã đọc xong" (bài viết: bật khi cuộn tới cuối) | YouTube: "không lưu vị trí xem" |
+| Đọc sách | skeleton trang | mục lục PDF trống → ẩn nút mục lục | — | trang cuối → "Đã đọc xong sách" + mục tiếp theo | ghi chú: trống → hướng dẫn chạm vào câu để tô; tập trung: Esc để thoát |
+| Sách nói / podcast | skeleton | — | — | hết chương → tự sang chương tiếp; đủ chương → "Đã nghe xong" | thu nhỏ → thanh nghe ở đáy mọi màn cổng; mở lại tiếp đúng vị trí |
 | Quiz | — | — | `QUIZ_DEADLINE_PASSED` | điểm + đạt / chưa đạt + số lần còn lại | autosave: "Đã lưu" nhỏ |
 | Nộp bài | thanh upload | — | sai định dạng / quá lớn → lỗi ở ô chọn file | "Đã nộp lúc …" + "Chờ chấm" | cần nộp lại: nhận xét Manager ở trên |
 | Chờ chấm | skeleton bảng | "Không có bài chờ chấm" | lỗi + "Thử lại" | chấm xong → bài kế tiếp | — |
@@ -654,6 +684,10 @@ Làn song song: A = S2 → S4 → S5 (core, tuần tự vì chung `app.module.ts
 | Q03 (gói) | **Nhiều gói cùng hiệu lực; mỗi gói có nhóm người riêng** (chỗ theo gói, quyền học theo gói giữ chỗ); hủy / gia hạn theo ngày hiệu lực | Chốt (PO 04/12) |
 | Q04 | Gỡ nội dung: chặn học tiếp (nếu không còn ở gói khác của người đó), giữ tiến độ, loại khỏi mẫu số | Chốt (PO 04/12) |
 | Q05 (khoá) | Thứ tự khuyến nghị, không khoá tuần tự | Chốt (PO 04/12) |
+| Trình học theo loại | Khoá học (6 dạng bài), ebook, sách nói, podcast mỗi loại một trình học; podcast giữ một bản ghi | Chốt (07/12) |
+| Hoàn thành theo loại | Bảng §9.1; hoàn thành bằng tay lưu nguồn `manual` | Chốt (07/12) |
+| Tính năng kế thừa web cá nhân | Có: ghi chú + highlight ebook (riêng tư), thanh nghe thu nhỏ. Không: AI Studio, ebook nhiều ngôn ngữ | Chốt (07/12) |
+| Giao diện audio | Chọn "Dòng thời gian cả cuốn" (V2 trong 4 phương án so sánh): một bảng điều khiển audio dùng chung cho sách nói, podcast audio, bài audio, thanh thu nhỏ | Chốt (người dùng 07/12) |
 | Q07 | Điểm cao nhất; cấu hình theo quiz; HR chấm thay | Chốt (PO 04/12) |
 | Q08 (phạm vi xem) | CEO xem báo cáo và **bài nộp từng người** (chỉ đọc, ghi nhật ký); Support không xem dữ liệu cá nhân | Chốt (PO 04/12) |
 | Q08 (dữ liệu) | Chính sách giữ / xoá / xuất trả dữ liệu | Mở — PO |

@@ -20,7 +20,7 @@
   /* Bìa theo loại nội dung: mảng màu + biểu tượng, không dùng ảnh minh hoạ giả. */
   .cover { aspect-ratio: 16 / 9; display: grid; place-items: center; position: relative; }
   .cover .icon { width: 36px; height: 36px; stroke-width: 1.5; }
-  .cv-video { background: #e6e6f5; color: var(--c-primary); }
+  .cv-course { background: #e6e6f5; color: var(--c-primary); }
   .cv-ebook { background: #e3f0f8; color: #0e4f70; }
   .cv-audio { background: #e6fce8; color: var(--c-success-deep); }
   .cv-podcast { background: #fff1b8; color: var(--c-warning-deep); }
@@ -52,7 +52,7 @@
   B.mount({ page: 'library', defaultRole: 'learner', bottomNav: true });
   var root = document.querySelector('[data-page-root]');
   var filter = 'all';
-  var ICO = { video: 'video', ebook: 'book', audio: 'headphones', podcast: 'mic' };
+  var ICO = { course: 'video', ebook: 'book', audio: 'headphones', podcast: 'mic' };
   var ASSIGNED = ['c1', 'c2', 'c3', 'c4', 'c8', 'c11', 'c12'];
   var PROGRESS = { c5: 35, c9: 12 };
   var myPkg = D.big ? ['vp', 'ql'] : ['tc'];
@@ -64,15 +64,15 @@
     if (P.state === 'loading') { root.innerHTML = head + '<div class="lib-grid" aria-busy="true">' + [1, 2, 3, 4].map(function () { return '<div class="panel" style="overflow:hidden"><div class="skel" style="aspect-ratio:16/9;border-radius:0"></div><div style="padding:14px;display:grid;gap:8px"><div class="skel" style="height:16px;width:80%"></div><div class="skel" style="height:12px;width:40%"></div></div></div>'; }).join('') + '</div>'; return; }
     if (P.state === 'error') { root.innerHTML = head + '<section class="panel"><div class="block-error" role="alert">' + ic('alert') + '<p>Chưa tải được Kho học.</p><button class="btn btn-outline" type="button" onclick="location.reload()">' + ic('refresh', 'icon-sm') + 'Thử lại</button></div></section>'; return; }
     if (P.state === 'noseat' || P.access === 'read_only') { root.innerHTML = head + '<section class="panel empty"><img src="' + B.ROOT + 'assets/mascot-notfound.png" alt=""><p>Bạn chưa có gói học hiệu lực nên chưa mở được Kho học. Liên hệ HR của công ty để được gắn gói.</p></section>'; return; }
-    var chips = [['all', 'Tất cả'], ['video', 'Khoá video'], ['ebook', 'Sách điện tử'], ['audio', 'Sách nói'], ['podcast', 'Podcast']].map(function (c) {
+    var chips = [['all', 'Tất cả'], ['course', 'Khoá học'], ['ebook', 'Sách điện tử'], ['audio', 'Sách nói'], ['podcast', 'Podcast']].map(function (c) {
       return '<button type="button" data-filter="' + c[0] + '" aria-pressed="' + (filter === c[0]) + '">' + c[1] + '</button>';
     }).join('');
     var list = items.filter(function (c) { return filter === 'all' || c.type === filter; });
     var cards = list.map(function (c) {
       var asg = ASSIGNED.indexOf(c.id) >= 0, pr = PROGRESS[c.id];
-      return B.link('player', '<span class="cover cv-' + c.type + '">' + ic(ICO[c.type]) + '<span class="len num">' + c.len + '</span>' + (asg ? '<span class="tag tag-primary assigned">Trong lộ trình</span>' : '') + '</span>' +
+      return B.link(D.pageOf(c), '<span class="cover cv-' + c.type + '">' + ic(ICO[c.type]) + '<span class="len num">' + c.len + '</span>' + (asg ? '<span class="tag tag-primary assigned">Trong lộ trình</span>' : '') + '</span>' +
         '<span class="it-body"><b>' + c.title + '</b><span class="meta">' + D.TYPE[c.type] + (asg ? ' · có trong nhiệm vụ của bạn' : '') + '</span></span>' +
-        '<span class="it-foot">' + (pr ? '<span class="meta num">Đã học ' + pr + '%</span><span class="bar"><span class="fill" style="width:' + pr + '%"></span></span>' : '<span class="meta" style="color:var(--c-primary);font-weight:600">' + (asg ? 'Học trong lộ trình' : 'Bắt đầu học') + '</span>') + '</span>', 'item');
+        '<span class="it-foot">' + (pr ? '<span class="meta num">Đã học ' + pr + '%</span><span class="bar"><span class="fill" style="width:' + pr + '%"></span></span>' : '<span class="meta" style="color:var(--c-primary);font-weight:600">' + (asg ? 'Học trong lộ trình' : 'Bắt đầu học') + '</span>') + '</span>', 'item', { c: c.id });
     }).join('');
     root.innerHTML = head + '<p class="note">' + ic('info', 'icon-sm') + '<span>Học tự chọn không tính vào nhiệm vụ. Nếu sau này công ty giao nội dung bạn đã học, bạn có thể được dùng kết quả cũ.</span></p>' +
       '<div class="chips" role="group" aria-label="Loại nội dung" style="margin-bottom:16px">' + chips + '</div>' +

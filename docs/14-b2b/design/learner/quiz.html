@@ -115,7 +115,7 @@
       '<div class="facts num"><div class="fact"><b>' + (pass ? 17 : 13) + '/20</b><span>Câu đúng</span></div><div class="fact"><b>80%</b><span>Điểm đạt</span></div><div class="fact"><b>18:24</b><span>Thời gian làm</span></div><div class="fact"><b>2 lần</b><span>Còn được làm</span></div></div>' +
       '<p>' + (pass ? 'Điểm cao nhất của bạn là ' + sc + '%. Bạn có thể làm lại để nâng điểm; hệ thống giữ điểm cao nhất.' : 'Bạn cần thêm ' + (80 - sc) + '% để đạt. Xem lại bài "Nhận diện email lừa đảo" rồi làm lại; điểm cao nhất được tính.') + '</p>' +
       '<div style="display:flex;gap:12px;flex-wrap:wrap">' + (pass ? B.link('path', 'Về lộ trình', 'btn btn-primary btn-lg', { id: 'p2' }) + B.link('quiz', 'Làm lại (còn 2 lần)', 'btn btn-link')
-        : B.link('quiz', 'Làm lại (còn 2 lần)', 'btn btn-primary btn-lg') + B.link('player', 'Xem lại bài học', 'btn btn-outline')) + '</div></section>';
+        : B.link('quiz', 'Làm lại (còn 2 lần)', 'btn btn-primary btn-lg') + B.link('course', 'Xem lại bài học', 'btn btn-outline', { c: 'c1' })) + '</div></section>';
   }
   function paint() {
     if (P.state === 'error') {

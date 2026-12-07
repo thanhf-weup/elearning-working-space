@@ -75,6 +75,10 @@
     path:        { href: 'learner/path.html', label: 'Lộ trình của tôi', icon: 'route', built: true },
     library:     { href: 'learner/library.html', label: 'Kho học', icon: 'library', built: true },
     player:      { href: 'learner/player.html', label: 'Trình học', icon: 'play', built: true },
+    course:      { href: 'learner/course.html', label: 'Khoá học', icon: 'video', built: true },
+    ebook:       { href: 'learner/ebook.html', label: 'Đọc sách', icon: 'book', built: true },
+    audiobook:   { href: 'learner/audiobook.html', label: 'Sách nói', icon: 'headphones', built: true },
+    podcast:     { href: 'learner/podcast.html', label: 'Podcast', icon: 'mic', built: true },
     quiz:        { href: 'learner/quiz.html', label: 'Quiz', icon: 'quiz', built: true },
     submission:  { href: 'learner/submission.html', label: 'Nộp bài', icon: 'upload', built: true },
     grading:     { href: 'manager/grading.html', label: 'Chờ chấm', icon: 'inbox', built: true },
@@ -239,7 +243,7 @@
     var N = {
       learner: [['send', 'Bạn được giao "Kỹ năng giao tiếp với khách hàng"', 'Hạn 18/12 · Phòng Nhân sự', '10 phút trước', 1, 'path'],
         ['message', 'Trần Quốc Bảo đã nhận xét bài "Kịch bản xử lý khiếu nại"', 'Cần làm lại', 'Hôm qua', 1, 'submission'],
-        ['clock', '"An toàn thông tin cơ bản" còn 2 ngày tới hạn', 'Hạn 06/12', 'Hôm qua', 1, 'player'],
+        ['clock', '"An toàn thông tin 2026" còn 2 ngày tới hạn', 'Hạn 06/12', 'Hôm qua', 1, 'course'],
         ['checkCircle', 'Bài "Quy trình tiếp nhận yêu cầu" đạt', 'Lê Thu Hà', '02/12', 0, 'path']],
       manager: [['inbox', 'Đỗ Gia Huy nộp lại bài "Kịch bản xử lý khiếu nại"', 'Lần 2', '1 giờ trước', 1, 'grading'],
         ['hourglass', 'Bài của Phạm Thu Trang chờ chấm quá 3 ngày', 'Nộp 30/11', 'Hôm nay', 1, 'grading'],
@@ -257,6 +261,67 @@
       '<ul class="n-list">' + N.map(function (x) {
         return '<li><a class="n-item' + (x[4] ? ' unread' : '') + '" data-page="' + x[5] + '" href="' + href(x[5]) + '"><span class="n-ico">' + icon(x[0], 'icon-sm') + '</span><span><b>' + x[1] + '</b><span class="meta">' + x[2] + ' · ' + x[3] + '</span></span></a></li>';
       }).join('') + '</ul><p class="n-foot meta">Thông báo cũng được gửi qua email. Chỉ hiện thông báo của doanh nghiệp này.</p></section>';
+  }
+
+  /* ---------- Thanh nghe thu nhỏ (sách nói / podcast) ----------
+     Trạng thái giữ trong localStorage để còn khi chuyển trang; chỉ một nội dung phát một lúc. */
+  var MINI_KEY = 'b2b-mini-player';
+  var mini = {
+    get: function () { try { return JSON.parse(localStorage.getItem(MINI_KEY) || 'null'); } catch (e) { return null; } },
+    set: function (v) { try { localStorage.setItem(MINI_KEY, JSON.stringify(v)); } catch (e) {} },
+    clear: function () { try { localStorage.removeItem(MINI_KEY); } catch (e) {} }
+  };
+  /* ---------- Bảng điều khiển audio (phương án V2 "Dòng thời gian cả cuốn", chọn 07/12) ----------
+     Một component cho: trang sách nói, podcast audio, bài audio trong khoá học, thanh thu nhỏ.
+     o = { title, sub, icon, t, dur, playing, speed, prev, next (true/false/undefined = ẩn), doc, mini, href (mở trang nghe), close, cls }
+     Nút mang data-a: prev | back | play | fwd | next | speed | doc | mini | close | seek. Trang tự xử lý sự kiện. */
+  function mmssA(x) { x = Math.max(0, Math.round(x)); var h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x % 60).padStart(2, '0'); }
+  function audioConsole(o) {
+    var pct = o.dur ? Math.min(100, o.t / o.dur * 100) : 0;
+    var who = '<span class="ac-cover" aria-hidden="true">' + icon(o.icon || 'headphones') + '</span><span class="ac-txt"><b>' + o.title + '</b><small>' + (o.sub || '') + '</small></span>';
+    var nav = function (dir, ok) { return ok === undefined ? '' : '<button class="ac-btn" type="button" data-a="' + dir + '" aria-label="' + (dir === 'prev' ? 'Chương trước' : 'Chương sau') + '"' + (ok ? '' : ' disabled') + '>' + icon(dir === 'prev' ? 'arrowLeft' : 'arrowRight') + '</button>'; };
+    return '<div class="aconsole ' + (o.cls || '') + '" role="region" aria-label="Điều khiển phát">' +
+      (o.href ? '<a class="ac-who" href="' + o.href + '" title="Mở trang nghe">' + who + '</a>' : '<div class="ac-who">' + who + '</div>') +
+      '<div class="ac-mid"><div class="ac-btns">' + nav('prev', o.prev) +
+        '<button class="ac-btn ac-hide-s" type="button" data-a="back" aria-label="Lùi 10 giây">−10</button>' +
+        '<button class="ac-play" type="button" data-a="play" aria-label="' + (o.playing ? 'Tạm dừng' : 'Phát') + '">' + icon(o.playing ? 'pause' : 'play') + '</button>' +
+        '<button class="ac-btn ac-hide-s" type="button" data-a="fwd" aria-label="Tới 10 giây">+10</button>' + nav('next', o.next) + '</div>' +
+        '<div class="ac-scrub"><span class="num">' + mmssA(o.t) + '</span><div class="ac-track" role="slider" tabindex="0" aria-label="Vị trí" aria-valuemin="0" aria-valuemax="' + Math.round(o.dur) + '" aria-valuenow="' + Math.round(o.t) + '" aria-valuetext="' + mmssA(o.t) + ' trên ' + mmssA(o.dur) + '" data-a="seek">' +
+        '<span class="fill" style="width:' + pct + '%"></span><span class="knob" style="left:' + pct + '%"></span></div><span class="num">' + mmssA(o.dur) + '</span></div></div>' +
+      '<div class="ac-end">' + (o.speed ? '<button class="btn ac-speed" type="button" data-a="speed" aria-label="Tốc độ phát, đang ' + o.speed + 'x">' + o.speed + 'x</button>' : '') +
+        (o.doc ? '<button class="ac-btn" type="button" data-a="doc" aria-label="Tài liệu chương">' + icon('file', 'icon-sm') + '</button>' : '') +
+        (o.mini ? '<button class="ac-btn" type="button" data-a="mini" aria-label="Thu nhỏ, nghe tiếp khi làm việc khác">' + icon('chevronDown', 'icon-sm') + '</button>' : '') +
+        (o.href && o.close ? '<a class="ac-btn" href="' + o.href + '" aria-label="Mở trang nghe">' + icon('chevronRight', 'icon-sm') + '</a>' : '') +
+        (o.close ? '<button class="ac-btn" type="button" data-a="close" aria-label="Đóng thanh nghe">' + icon('x', 'icon-sm') + '</button>' : '') + '</div></div>';
+  }
+  function scrubAt(e, el, dur) { var r = el.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dur; }
+
+  function renderMini() {
+    /* ?mini=demo bật sẵn thanh nghe (dùng khi chụp màn / đẩy Figma, kể cả khi chrome=0). */
+    if (qs.get('mini') === 'demo') { mini.set({ kind: 'audiobook', c: 'c7', title: 'Xử lý tình huống khách hàng khó', sub: 'Chương 2: Ba câu không bao giờ nên nói', t: 118, dur: 310, playing: false }); }
+    var m = mini.get();
+    if (!m || (!P.chrome && qs.get('mini') !== 'demo')) return;
+    if (!document.querySelector('link[href$="player.css"]')) {
+      var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ROOT + 'assets/player.css'; document.head.appendChild(l);
+    }
+    var timer = null, el = document.createElement('div');
+    el.className = 'mini-dock'; document.body.appendChild(el); document.body.classList.add('has-mini');
+    var page = m.kind === 'podcast' ? 'podcast' : 'audiobook';
+    function draw() {
+      el.innerHTML = audioConsole({ title: m.title, sub: m.sub, icon: m.kind === 'podcast' ? 'mic' : 'headphones', t: m.t, dur: m.dur, playing: m.playing, href: href(page, { c: m.c }), close: true, cls: 'is-mini' });
+    }
+    function run() { clearInterval(timer); if (m.playing) timer = setInterval(function () { m.t = Math.min(m.dur, m.t + 1); if (m.t >= m.dur) m.playing = false; mini.set(m); draw(); }, 1000); }
+    el.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-a]'); if (!b) return;
+      var v = b.getAttribute('data-a');
+      if (v === 'play') { m.playing = !m.playing; run(); }
+      else if (v === 'close') { clearInterval(timer); mini.clear(); el.remove(); document.body.classList.remove('has-mini'); return; }
+      else if (v === 'back') m.t = Math.max(0, m.t - 10);
+      else if (v === 'fwd') m.t = Math.min(m.dur, m.t + 10);
+      else if (v === 'seek') m.t = scrubAt(e, b, m.dur);
+      mini.set(m); draw();
+    });
+    draw(); run();
   }
 
   function renderProto(pageRoles) {
@@ -332,8 +397,9 @@
     bind(opt.page);
     document.title = PAGES[opt.page].label + ' · ' + org.name + ' · WeUp for Business';
     document.querySelector('.app-header').insertAdjacentHTML('beforeend', renderOrgMenu(org) + renderNotif());
+    if (!opt.noMini) renderMini();
     return { root: document.querySelector('[data-page-root]'), org: org };
   }
 
-  window.B2B = { P: P, qs: qs, icon: icon, href: href, link: link, mount: mount, toast: toast, PAGES: PAGES, ROOT: ROOT };
+  window.B2B = { P: P, qs: qs, mini: mini, audioConsole: audioConsole, scrubAt: scrubAt, mmss: mmssA, icon: icon, href: href, link: link, mount: mount, toast: toast, PAGES: PAGES, ROOT: ROOT };
 })();

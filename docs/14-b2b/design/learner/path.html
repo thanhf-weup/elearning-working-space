@@ -50,6 +50,7 @@
 </head>
 <body>
 <script src="../assets/shell.js"></script>
+<script src="../assets/data.js"></script>
 <script>
 (function () {
   var B = B2B, P = B.P, ic = B.icon;
@@ -68,14 +69,14 @@
   if (P.scale === 'large') OBS.splice(0, 0, { id: 'p1', g: 'late', name: 'Tuân thủ bắt buộc 2026', due: '30/11/2026', tag: ['late', 'Quá hạn 4 ngày'], by: 'Phòng Nhân sự', done: 3, total: 6 });
 
   var ITEMS = [
-    ['done', 'video', 'Nhận diện email lừa đảo', 'Khoá video · 9 phút', 'Xong 28/11'],
-    ['done', 'video', 'Mật khẩu mạnh và xác thực hai lớp', 'Khoá video · 12 phút', 'Xong 29/11'],
-    ['done', 'book', 'Sổ tay an toàn dữ liệu cho nhân viên văn phòng', 'Sách điện tử · 64 trang', 'Xong 01/12'],
-    ['done', 'headphones', 'Bảo mật khi làm việc từ xa', 'Sách nói · 18 phút', 'Xong 02/12'],
-    ['done', 'headphones', 'Tư duy phản biện trong công việc', 'Sách nói · 22 phút', 'Xong 03/12'],
-    ['now', 'video', 'Viết email chuyên nghiệp', 'Khoá video · 11 phút', 'Đang ở 04:12'],
+    ['done', 'video', 'Nhận diện email lừa đảo', 'Khoá học · 3 bài', 'Xong 28/11', 'c1'],
+    ['done', 'video', 'Mật khẩu mạnh và xác thực hai lớp', 'Khoá học · 3 bài', 'Xong 29/11', 'c2'],
+    ['done', 'book', 'Sổ tay an toàn dữ liệu cho nhân viên văn phòng', 'Sách điện tử · 64 trang', 'Xong 01/12', 'c3'],
+    ['done', 'headphones', 'Bảo mật khi làm việc từ xa', 'Sách nói · 4 chương', 'Xong 02/12', 'c4'],
+    ['done', 'headphones', 'Tư duy phản biện trong công việc', 'Sách nói · 4 chương', 'Xong 03/12', 'c12'],
+    ['now', 'video', 'Viết email chuyên nghiệp', 'Khoá học · 7 bài', 'Đang ở bài 3/7', 'c8'],
     ['todo', 'upload', 'Bài tập: Bản cam kết bảo mật thông tin', 'Nộp tệp PDF · Manager chấm', 'Bắt buộc'],
-    ['todo', 'video', 'Quy định phòng cháy chữa cháy tại văn phòng', 'Khoá video · 15 phút', 'Tuỳ chọn'],
+    ['todo', 'video', 'Quy định phòng cháy chữa cháy tại văn phòng', 'Khoá học · 3 bài', 'Tuỳ chọn', 'c11'],
     ['todo', 'quiz', 'Quiz cuối khoá: An toàn thông tin', '20 câu · đạt từ 80% · còn 3 lần · 30 phút', 'Bắt buộc']
   ];
 
@@ -101,9 +102,11 @@
     var o = OBS.filter(function (x) { return x.id === id; })[0] || OBS[0];
     var items = ITEMS.map(function (x, i) {
       var st = credited && i === 5 ? 'done' : x[0];
-      var go = noSeat || o.g === 'disc' ? '' : st === 'now' ? B.link(x[1] === 'quiz' ? 'quiz' : 'player', ic('play', 'icon-sm') + 'Học tiếp', 'btn btn-primary st-go')
-        : st === 'todo' ? B.link(x[1] === 'quiz' ? 'quiz' : x[1] === 'upload' ? 'submission' : 'player', x[1] === 'quiz' ? 'Làm quiz' : x[1] === 'upload' ? 'Nộp bài' : 'Học', 'btn btn-outline st-go')
-        : B.link('player', 'Xem lại', 'btn btn-link st-go');
+      /* Mở trang học đúng loại nội dung (khoá học / ebook / sách nói / podcast). */
+      var pg = x[1] === 'quiz' ? 'quiz' : x[1] === 'upload' ? 'submission' : DEMO.pageOf(DEMO.item(x[5])), extra = x[5] ? { c: x[5] } : {};
+      var go = noSeat || o.g === 'disc' ? '' : st === 'now' ? B.link(pg, ic('play', 'icon-sm') + 'Học tiếp', 'btn btn-primary st-go', extra)
+        : st === 'todo' ? B.link(pg, x[1] === 'quiz' ? 'Làm quiz' : x[1] === 'upload' ? 'Nộp bài' : 'Học', 'btn btn-outline st-go', extra)
+        : B.link(pg, 'Xem lại', 'btn btn-link st-go', extra);
       return '<li class="st is-' + st + '"><span class="st-mark num" aria-hidden="true">' + (st === 'done' ? ic('check', 'icon-sm') : i + 1) + '</span><span class="t-ico">' + ic(x[1]) + '</span>' +
         '<span style="min-width:0"><b>' + x[2] + '</b><span class="meta">' + x[3] + ' · ' + (st === 'done' && credited && i === 5 ? 'Công nhận kết quả cũ' : x[4]) + '</span></span>' + go + '</li>';
     }).join('');

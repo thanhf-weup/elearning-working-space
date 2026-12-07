@@ -113,18 +113,70 @@
     { id: 'p5', name: 'Hội nhập nhân viên mới', items: 5, version: 4, draft: false, assigned: 6, updated: '28/11/2026' },
     { id: 'p6', name: 'Kỹ năng bán hàng tư vấn', items: 0, version: 0, draft: true, assigned: 0, updated: '04/12/2026' }
   ]);
-  /* Kho nội dung của các gói (tên minh hoạ, không phải đầu sách thật). */
+  /* Kho nội dung của các gói (tên minh hoạ, không phải đầu sách thật).
+     Loại: course (khoá học: chương → bài), ebook (PDF lật trang), audio (sách nói: chương), podcast (một bản ghi audio/video). */
   var CATALOG = [
-    ['c1', 'video', 'Nhận diện email lừa đảo', '9 phút'], ['c2', 'video', 'Mật khẩu mạnh và xác thực hai lớp', '12 phút'],
-    ['c3', 'ebook', 'Sổ tay an toàn dữ liệu cho nhân viên văn phòng', '64 trang'], ['c4', 'audio', 'Bảo mật khi làm việc từ xa', '18 phút'],
-    ['c5', 'video', 'Lắng nghe chủ động với khách hàng', '14 phút'], ['c6', 'ebook', 'Giao tiếp rõ ràng nơi công sở', '120 trang'],
-    ['c7', 'audio', 'Xử lý tình huống khách hàng khó', '25 phút'], ['c8', 'video', 'Viết email chuyên nghiệp', '11 phút'],
+    ['c1', 'course', 'Nhận diện email lừa đảo', '3 bài · 24 phút'], ['c2', 'course', 'Mật khẩu mạnh và xác thực hai lớp', '3 bài · 27 phút'],
+    ['c3', 'ebook', 'Sổ tay an toàn dữ liệu cho nhân viên văn phòng', '64 trang'], ['c4', 'audio', 'Bảo mật khi làm việc từ xa', '4 chương · 18 phút'],
+    ['c5', 'course', 'Lắng nghe chủ động với khách hàng', '4 bài · 35 phút'], ['c6', 'ebook', 'Giao tiếp rõ ràng nơi công sở', '120 trang'],
+    ['c7', 'audio', 'Xử lý tình huống khách hàng khó', '5 chương · 25 phút'], ['c8', 'course', 'Viết email chuyên nghiệp', '7 bài · 52 phút'],
     ['c9', 'ebook', 'Quản lý thời gian cho người bận rộn', '96 trang'], ['c10', 'podcast', 'Câu chuyện dịch vụ: 5 bài học', '32 phút'],
-    ['c11', 'video', 'Quy định phòng cháy chữa cháy tại văn phòng', '15 phút'], ['c12', 'audio', 'Tư duy phản biện trong công việc', '22 phút']
+    ['c11', 'course', 'Quy định phòng cháy chữa cháy tại văn phòng', '3 bài · 15 phút'], ['c12', 'audio', 'Tư duy phản biện trong công việc', '4 chương · 22 phút'],
+    ['c13', 'podcast', 'Một ngày của trưởng ca chăm sóc khách hàng', '18 phút · video']
   ].map(function (x) {
     var BIG_PKG = { c5: 'bh', c7: 'bh', c10: 'bh', c9: 'ql', c12: 'ql' };
     return { id: x[0], type: x[1], title: x[2], len: x[3], pkg: big ? (BIG_PKG[x[0]] || 'vp') : 'tc' };
   });
+
+  /* Chi tiết nội dung cho các trang học. Bài học: type video|audio|document|post (như elearning-fe LessonType),
+     sub: hls|youtube (video), pdf|office (document). dur = giây; pages cho tài liệu. st: done|now|todo; at = vị trí đã lưu. */
+  var DETAIL = {
+    c8: { modules: [
+      { name: 'Nền tảng', lessons: [
+        { id: 'l1', type: 'video', sub: 'hls', title: 'Email công việc khác tin nhắn thế nào', dur: 380, st: 'done' },
+        { id: 'l2', type: 'post', title: 'Cấu trúc một email chuẩn', dur: 300, st: 'done' },
+        { id: 'l3', type: 'video', sub: 'hls', title: 'Dòng tiêu đề nói rõ việc cần làm', dur: 570, st: 'now', at: 252 }
+      ] },
+      { name: 'Thực hành', lessons: [
+        { id: 'l4', type: 'video', sub: 'youtube', title: 'Ví dụ: sửa một email dài thành 5 câu', dur: 465, st: 'todo' },
+        { id: 'l5', type: 'audio', title: 'Giọng văn lịch sự mà không vòng vo', dur: 490, st: 'todo' },
+        { id: 'l6', type: 'document', sub: 'pdf', title: 'Bộ mẫu 12 email thường dùng', pages: 14, dur: 600, st: 'todo' },
+        { id: 'l7', type: 'document', sub: 'office', title: 'Bảng kiểm trước khi gửi', ext: 'xlsx', dur: 300, st: 'todo' }
+      ] }
+    ] },
+    c1: { modules: [{ name: 'Nhận diện', lessons: [
+      { id: 'l1', type: 'video', sub: 'hls', title: 'Năm dấu hiệu của email lừa đảo', dur: 540, st: 'done' },
+      { id: 'l2', type: 'post', title: 'Kiểm tra đường link trước khi bấm', dur: 360, st: 'done' },
+      { id: 'l3', type: 'document', sub: 'pdf', title: 'Tình huống thật đã gặp tại công ty', pages: 6, dur: 540, st: 'done' }] }] },
+    c3: { pages: 64, page: 64, toc: [['Lời mở đầu', 1], ['1. Dữ liệu nào cần bảo vệ', 5], ['2. Mật khẩu và đăng nhập', 15], ['3. Email và tệp đính kèm', 27], ['4. Làm việc ngoài văn phòng', 39], ['5. Khi có sự cố', 51], ['Phụ lục: bảng kiểm', 61]] },
+    c6: { pages: 120, page: 34, toc: [['Lời mở đầu', 1], ['1. Nói ngắn, nói đủ', 7], ['2. Viết cho người bận', 29], ['3. Họp hiệu quả', 55], ['4. Phản hồi không làm tổn thương', 81], ['5. Giao tiếp từ xa', 103]] },
+    c9: { pages: 96, page: 12, toc: [['Lời mở đầu', 1], ['1. Biết thời gian đi đâu', 5], ['2. Việc quan trọng trước', 25], ['3. Nói không đúng lúc', 47], ['4. Thói quen mỗi tuần', 71]] },
+    c4: { chapters: [
+      { title: 'Wi-Fi công cộng và mạng gia đình', dur: 260, st: 'done' },
+      { title: 'Thiết bị cá nhân dùng cho công việc', dur: 300, st: 'done', att: 'Checklist thiết bị cá nhân.pdf' },
+      { title: 'Họp trực tuyến an toàn', dur: 250, st: 'done' },
+      { title: 'Khi mất máy hoặc nghi bị xâm nhập', dur: 270, st: 'done', att: 'Quy trình báo sự cố.pdf' }] },
+    c7: { chapters: [
+      { title: 'Khách hàng đang giận cần gì', dur: 290, st: 'done' },
+      { title: 'Ba câu không bao giờ nên nói', dur: 310, st: 'now', at: 118, att: 'Mẫu câu thay thế.pdf' },
+      { title: 'Đề xuất phương án có giới hạn', dur: 300, st: 'todo' },
+      { title: 'Khi phải từ chối', dur: 320, st: 'todo' },
+      { title: 'Theo dõi sau khi xử lý', dur: 280, st: 'todo', att: 'Mẫu ghi chú theo dõi.pdf' }] },
+    c12: { chapters: [
+      { title: 'Câu hỏi đúng trước khi kết luận', dur: 330, st: 'done' }, { title: 'Phân biệt sự thật và ý kiến', dur: 340, st: 'done' },
+      { title: 'Lỗi tư duy hay gặp khi làm việc nhóm', dur: 320, st: 'done' }, { title: 'Ra quyết định khi thiếu thông tin', dur: 330, st: 'done' }] },
+    c10: { media: 'audio', dur: 1920, at: 610, color: '#1380B6', desc: 'Năm câu chuyện có thật (đã đổi tên) từ đội chăm sóc khách hàng, mỗi câu chuyện một bài học về lắng nghe, xin lỗi và giữ lời hứa.' },
+    c13: { media: 'video', dur: 1080, at: 0, color: '#06008C', desc: 'Đi cùng một trưởng ca chăm sóc khách hàng từ lúc nhận ca tới lúc bàn giao: cách chia việc, xử lý cuộc gọi khó và họp nhanh cuối ca.' }
+  };
+  /* Khoá học không có chi tiết riêng: sinh một chương 3 bài video. */
+  CATALOG.forEach(function (c) {
+    if (c.type === 'course' && !DETAIL[c.id]) DETAIL[c.id] = { modules: [{ name: 'Nội dung', lessons: [
+      { id: 'l1', type: 'video', sub: 'hls', title: 'Giới thiệu: ' + c.title, dur: 300, st: 'todo' },
+      { id: 'l2', type: 'video', sub: 'hls', title: 'Áp dụng vào công việc', dur: 420, st: 'todo' },
+      { id: 'l3', type: 'post', title: 'Tóm tắt và bảng kiểm', dur: 240, st: 'todo' }] }] };
+    if (c.type === 'ebook' && !DETAIL[c.id]) DETAIL[c.id] = { pages: +c.len.split(' ')[0], page: 1, toc: [['Mở đầu', 1]] };
+  });
+  var PAGE_OF = { course: 'course', ebook: 'ebook', audio: 'audiobook', podcast: 'podcast' };
 
   function initials(n) { var p = n.split(' '); return (p[p.length - 2][0] + p[p.length - 1][0]).toUpperCase(); }
 
@@ -145,7 +197,13 @@
     people: people, programs: PROGRAMS, initials: initials, deptStats: deptStats,
     packages: PACKAGES, seats: seats, managers: MANAGERS, programList: PROGRAMS_FULL, catalog: CATALOG,
     pkgName: function (id) { return (PACKAGES.filter(function (x) { return x.id === id; })[0] || {}).name; },
-    TYPE: { video: 'Khoá video', ebook: 'Sách điện tử', audio: 'Sách nói', podcast: 'Podcast', quiz: 'Quiz', task: 'Bài tập' },
+    TYPE: { course: 'Khoá học', ebook: 'Sách điện tử', audio: 'Sách nói', podcast: 'Podcast', quiz: 'Quiz', task: 'Bài tập' },
+    LESSON_TYPE: { video: 'Video', audio: 'Audio', document: 'Tài liệu', post: 'Bài viết' },
+    detail: function (id) { return DETAIL[id]; },
+    item: function (id) { return CATALOG.filter(function (c) { return c.id === id; })[0]; },
+    /* Trang học đúng loại: B2B.link(DEMO.pageOf(item), ..., { c: item.id }). */
+    pageOf: function (item) { return PAGE_OF[item.type]; },
+    fmtDur: function (sec) { var m = Math.floor(sec / 60), s2 = sec % 60; return m + ':' + String(s2).padStart(2, '0'); },
     person: function (pid) { return people.filter(function (p) { return p.id === pid; })[0] || people[MAIN]; },
     mainId: people[MAIN].id,
     /* Nhóm của Manager minh hoạ (Trần Quốc Bảo): phòng Chăm sóc khách hàng. */

@@ -15,6 +15,7 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
 | TODO ngoài phạm vi | P1 JWT giả trên GET B2C, P2 Apple email ẩn, P3 cờ tự giao | `TODOS.md` |
 | Impeccable `init` + `document` | Bối cảnh sản phẩm và hệ thống hình ảnh (lấy từ `apps/web`) | `elearning-fe/apps/workspace/PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json` |
 | Thiết kế 5 đợt màn | Prototype HTML tĩnh: 26 trang, 36 trạng thái màn | `docs/14-b2b/design/` |
+| Trang học theo loại nội dung (07/12) | Khoá học với 6 dạng bài (video HLS, YouTube, audio, PDF, Office, bài viết), ebook, sách nói, podcast, thanh nghe thu nhỏ; quy tắc hoàn thành §9.1 trong spec | `docs/14-b2b/design/learner/course.html`, `ebook.html`, `audiobook.html`, `podcast.html`, `assets/player.css` |
 
 **Chưa làm:** đẩy lên Figma; chạy đầy đủ `/impeccable critique` + `audit`; code thật.
 
@@ -36,7 +37,8 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
 
 | Nhóm | File | Ghi chú |
 |---|---|---|
-| Người học | `learner/today.html`, `path.html`, `library.html`, `player.html`, `quiz.html`, `submission.html` | Thiết kế từ 375px. Trình học, quiz, nộp bài bấm chạy thử được |
+| Người học | `learner/today.html`, `path.html`, `library.html`, `quiz.html`, `submission.html` | Thiết kế từ 375px. Quiz, nộp bài bấm chạy thử được |
+| Trang học | `learner/course.html` (`?lesson=l1…l7`), `ebook.html` (`?theme=dark`), `audiobook.html`, `podcast.html` (`?media=video`) | Mở đúng trang theo loại qua `DEMO.pageOf(item)` + `?c=<id>`. `player.html` cũ chỉ chuyển hướng sang `course.html`. Thanh nghe thu nhỏ: `?mini=demo` |
 | Manager | `manager/grading.html`, `team.html` | Chờ chấm: danh sách + khung chấm, chấm xong tự sang bài kế tiếp |
 | Dùng chung | `shared/person.html` | Hồ sơ một người (Manager / HR / CEO; CEO chỉ đọc) |
 | HR | `admin/overview.html`, `members.html` (3 tab, có wizard Import), `departments.html`, `programs.html`, `program-edit.html`, `assign.html`, `assign-new.html`, `reports.html` | Thiết kế từ 1024px |
@@ -50,6 +52,8 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
 - `assets/base.css`: component dùng chung (nút, tag, panel, bảng, tab, ngăn kéo, menu, thanh bước, ô tải file, bảng thông báo).
 - `assets/shell.js`: header, sidebar theo vai trò, chuông thông báo, menu đổi doanh nghiệp, thanh Prototype. Biến `PAGES` liệt kê màn đã dựng; `ROLE_HOME` là màn đầu của từng vai trò.
 - `assets/data.js`: **dữ liệu minh hoạ dùng chung, sinh tất định.** Số liệu giữa các màn khớp nhau nhờ file này, ví dụ chỗ 312/300, 14 lời mời lỗi, 13 bài chờ chấm, 23 người chưa có gói. Sửa số ở đây, không gõ số tay trong từng trang.
+- `assets/player.css`: phần dùng chung của trang học (khung video, điều khiển audio, mục lục bài/chương, tài liệu, bài viết, thanh nghe thu nhỏ, biến `--reader-*` lấy từ web cá nhân).
+- `data.js` còn có `DEMO.detail(id)` (chương/bài khoá học, mục lục ebook, chương sách nói, dạng podcast), `DEMO.item(id)`, `DEMO.pageOf(item)`.
 - `assets/cms.css`, `assets/cms-shell.js`: khung CMS.
 - `assets/entry.css`: các trang ngoài cổng.
 - `prototype-map.json`: danh sách frame, 7 flow và khoảng 56 liên kết, dùng để gắn prototype trên Figma.
@@ -85,6 +89,17 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
 ### Chỉnh theo spec trong lúc thiết kế
 - **Kết quả chấm** chỉ là Đạt / Cần làm lại / Chưa đạt, có nhận xét, **không có điểm số** (B33). Đã bỏ "Điểm 9/10" ở màn Hôm nay.
 - **CMS không có nút vào cổng của doanh nghiệp,** vì Support không xem dữ liệu cá nhân (Q08).
+
+### Trang học (07/12)
+- Mỗi loại nội dung một trình học; khoá học đủ các loại bài mà `elearning-fe` hỗ trợ (`LessonType`: video, audio, document, post; video có HLS và YouTube; document có PDF và Office).
+- Quy tắc hoàn thành thống nhất theo loại: spec §9.1. Hoàn thành bằng tay lưu nguồn `manual`.
+- Có ghi chú + highlight ebook (riêng của người học) và thanh nghe thu nhỏ. Không có AI Studio, ebook nhiều ngôn ngữ. Podcast giữ một bản ghi (audio hoặc video).
+- Phát hiện khi khảo sát web cá nhân (nên sửa ở B2C, xem cùng R11): audio trong khoá học không lưu tiến độ; PDF 1 trang và file Office không bao giờ tự hoàn thành; mở lại khoá học vào bài vừa xong thay vì bài tiếp; route `/api/audio-progress/{bookId}` (sendBeacon khi đóng tab) không tồn tại; mini bar sách nói kiểm tra khoá chương sai (`!currentChapter`).
+
+### Giao diện audio (07/12)
+- So sánh 4 phương án (gstack design-shotgun chế độ code, vì máy chưa có API key tạo ảnh; trang so sánh: `~/.gstack/projects/thanhf-weup-elearning-working-space/designs/audio-player-8wk1/variants.html`). Người dùng chọn **V2 "Dòng thời gian cả cuốn"**.
+- Đã áp vào prototype: component `B2B.audioConsole()` trong `assets/shell.js` + `.aconsole` trong `assets/player.css`, dùng cho `audiobook.html`, podcast audio, bài audio trong `course.html` và thanh thu nhỏ (`.mini-dock`).
+- Ảnh gốc trình nghe web cá nhân (chụp 07/12) ở cùng thư mục: `current.png`, `current-podcast.png`, `current-studio.png`.
 
 ### Claude tự quyết, cần người dùng duyệt
 1. **Bìa nội dung ở Kho học** là mảng màu kèm biểu tượng theo loại nội dung, không dùng ảnh bìa giả.
