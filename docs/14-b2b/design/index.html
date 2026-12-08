@@ -101,8 +101,8 @@
     ] },
     { role: 'CMS (người vận hành WeUp)', note: 'Phong cách CMS hiện có: nền #F8FAFC, card viền #DDE6F0, primary #013d91, menu chọn màu cam.', items: [
       { name: 'Doanh nghiệp', href: 'cms/orgs.html', q: 'x=1', built: true, desc: 'Danh sách, trạng thái, chỗ, vượt chỗ, lời mời lỗi; tạo DN', states: [['Danh sách', ''], ['Trống', 'state=empty'], ['Đang tải', 'state=loading']] },
-      { name: 'Chi tiết DN', href: 'cms/org.html', q: 'id=ht', built: true, desc: 'Tổng quan & bàn giao, Gói (gia hạn, đổi chỗ, chuyển người, huỷ), Nội dung gói, Import ban đầu, Nhật ký',
-        states: [['Đang hoạt động', ''], ['Chờ bàn giao', 'id=sm'], ['Gói', 'id=ht&tab=packages'], ['Nội dung gói', 'id=ht&tab=content'], ['Import ban đầu', 'id=sm&tab=import'], ['Nhật ký', 'id=ht&tab=log']] },
+      { name: 'Chi tiết DN', href: 'cms/org.html', q: 'id=ht', built: true, desc: 'Tổng quan & bàn giao, Gói (gia hạn, đổi chỗ, chuyển người, huỷ), Nội dung gói, Import ban đầu, Cấu hình riêng (ghi đè mặc định hệ thống theo hợp đồng), Nhật ký',
+        states: [['Đang hoạt động', ''], ['Chờ bàn giao', 'id=sm'], ['Gói', 'id=ht&tab=packages'], ['Nội dung gói', 'id=ht&tab=content'], ['Import ban đầu', 'id=sm&tab=import'], ['Cấu hình', 'id=ht&tab=settings'], ['Cấu hình · ghi đè', 'id=ht&tab=settings&open=reminder.dueBeforeDays'], ['Cấu hình · giá trị sai', 'id=ht&tab=settings&open=review.pendingAlertDays&v=20'], ['Cấu hình · giảm ân hạn khoá gói', 'id=ht&tab=settings&open=seat.overAllocationGraceDays&v=15'], ['Cấu hình · DN ghi đè ân hạn', 'id=pn&tab=settings'], ['Nhật ký', 'id=ht&tab=log']] },
       { name: 'Lời mời lỗi', href: 'cms/invites-failed.html', q: 'x=1', built: true, desc: 'Toàn hệ thống, lọc theo DN và lý do, gửi lại', states: [['Danh sách', ''], ['Trống', 'state=empty']] }
     ] }
   ];

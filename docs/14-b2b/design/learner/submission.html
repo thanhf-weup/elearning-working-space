@@ -43,7 +43,7 @@
   var root = document.querySelector('[data-page-root]');
   var phase = B.qs.get('view') === 'done' ? 'done' : 'edit';
   var txt = 'Khi tiếp nhận khiếu nại giao trễ, em để khách nói hết và ghi lại mã đơn. Sau đó em đọc lại thông tin để khách xác nhận…';
-  var files = [], err = B.qs.get('err') === 'file' ? 'bao-cao.exe không được hỗ trợ. Chỉ nhận PDF, DOCX, JPG, PNG, tối đa 10 MB.' : '';
+  var files = [], err = B.qs.get('err') === 'file' ? 'bao-cao.exe không được hỗ trợ. Chỉ nhận PDF, DOCX, XLSX, PPTX, PNG, JPG, tối đa 20 MB mỗi tệp.' : '';
 
   function crumbs() {
     return '<nav class="crumbs" aria-label="Đường dẫn">' + B.link('path', 'Lộ trình của tôi') + ic('chevronRight', 'icon-sm') + B.link('path', 'Chăm sóc khách hàng Q4', '', { id: 'p3' }) + ic('chevronRight', 'icon-sm') + '<span aria-current="page">Nộp bài</span></nav>';
@@ -65,7 +65,7 @@
     return crumbs() + '<div class="sb-grid"><section class="panel sb"><div><h1>Bài tập: Kịch bản xử lý khiếu nại</h1><p class="meta" style="font-size:14px;margin-top:4px">Lần nộp 2 · hạn 20/12/2026</p></div>' +
       '<div class="fb"><div class="fb-top"><span class="avatar">QB</span>Trần Quốc Bảo yêu cầu làm lại <span class="tag tag-soon">Cần làm lại</span></div><p>Phần mở đầu tốt. Bạn bổ sung bước xác nhận lại thông tin với khách trước khi đề xuất phương án, rồi nộp lại nhé.</p><span class="meta">03/12/2026 lúc 16:40</span></div>' +
       '<div class="form-row"><label class="lbl" for="ans">Bài làm</label><textarea class="field" id="ans" style="min-height:180px" placeholder="Viết bài làm ở đây, hoặc đính kèm tệp bên dưới">' + txt + '</textarea><p class="help">Bản nháp tự lưu trên máy này.</p></div>' +
-      '<div class="form-row"><span class="lbl">Tệp đính kèm</span><div class="drop' + (err ? ' is-err' : '') + '" data-drop>' + ic('upload') + '<b>Kéo tệp vào đây</b><button class="btn btn-outline" type="button" data-pick>Chọn tệp</button><span class="help">PDF, DOCX, JPG, PNG · tối đa 10 MB mỗi tệp · tối đa 3 tệp</span></div>' +
+      '<div class="form-row"><span class="lbl">Tệp đính kèm</span><div class="drop' + (err ? ' is-err' : '') + '" data-drop>' + ic('upload') + '<b>Kéo tệp vào đây</b><button class="btn btn-outline" type="button" data-pick>Chọn tệp</button><span class="help">PDF, DOCX, XLSX, PPTX, PNG, JPG · tối đa 20 MB mỗi tệp · tối đa 5 tệp</span></div>' +
         (err ? '<p class="field-err" role="alert">' + ic('alert', 'icon-sm') + err + '</p>' : '') + '<div style="display:grid;gap:8px;margin-top:10px">' + fileRows() + '</div></div>' +
       '<div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center"><button class="btn btn-primary btn-lg" type="button" data-submit' + (uploading ? ' disabled' : '') + '>Nộp bài</button><span class="meta">' + (uploading ? 'Chờ tải tệp xong' : 'Trần Quốc Bảo nhận thông báo ngay khi bạn nộp.') + '</span></div>' +
       '</section>' + brief() + '</div>';

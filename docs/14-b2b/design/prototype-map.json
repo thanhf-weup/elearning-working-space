@@ -47,7 +47,8 @@
     "learner/audiobook": "learner/audiobook.html?role=learner",
     "learner/podcast-audio": "learner/podcast.html?role=learner",
     "learner/podcast-video": "learner/podcast.html?role=learner&media=video",
-    "learner/today-mini": "learner/today.html?role=learner&mini=demo"
+    "learner/today-mini": "learner/today.html?role=learner&mini=demo",
+    "cms/org-settings": "cms/org.html?id=ht&tab=settings"
   },
   "flows": [
     {
@@ -499,6 +500,12 @@
       "from": "learner/podcast-audio",
       "label": "Một ngày của trưởng ca chăm sóc khách hàng",
       "to": "learner/podcast-video",
+      "type": "navigate"
+    },
+    {
+      "from": "cms/org",
+      "label": "Cấu hình",
+      "to": "cms/org-settings",
       "type": "navigate"
     }
   ]

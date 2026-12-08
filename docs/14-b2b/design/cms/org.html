@@ -27,14 +27,43 @@
     { id: 'ql', name: 'Gói Quản lý', ref: 'HĐ-2026-131', seats: 60, held: 48, from: '15/11/2026', to: '31/12/2027', st: ['green', 'Hiệu lực'], content: 4 },
     { id: 'tr', name: 'Gói Dùng thử', ref: 'TT-2026-07', seats: 50, held: 0, from: '01/10/2026', to: '31/10/2026', st: ['gray', 'Hết hạn'], content: 5 }
   ] : o.id === 'sm' ? [{ id: 'sm1', name: 'Gói Tiêu chuẩn', ref: 'HĐ-2026-140', seats: 120, held: 96, from: '01/12/2026', to: '30/11/2027', st: ['green', 'Hiệu lực'], content: 7 }]
+    : o.id === 'pn' ? [{ id: 'kt', name: 'Gói Khối Kỹ thuật', ref: 'HĐ-2026-095', seats: 120, held: 112, from: '01/07/2026', to: '30/06/2027', st: ['green', 'Hiệu lực'], content: 8 },
+      { id: 'kd', name: 'Gói Khối Kinh doanh', ref: 'HĐ-2026-095', seats: 80, held: 70, from: '01/07/2026', to: '30/06/2027', st: ['green', 'Hiệu lực'], content: 5 }]
+    : o.id === 'bm' ? [{ id: 'bm1', name: 'Gói Tiêu chuẩn', ref: 'HĐ-2025-077', seats: 80, held: 0, from: '01/11/2025', to: '31/10/2026', st: ['gray', 'Hết hạn'], content: 6 }]
     : [{ id: 'tc', name: 'Gói Tiêu chuẩn', ref: 'HĐ-2026-102', seats: 50, held: 40, from: '01/07/2026', to: '30/06/2027', st: ['green', 'Hiệu lực'], content: 9 }];
+  /* Dữ liệu minh hoạ riêng từng DN: [bàn giao lúc, HR đầu tiên nhận lời mời], lần import [file, lúc, kết quả], nhật ký [lúc, người, thao tác] (mới nhất trước). */
+  var HAND = { ht: ['18/11/2026 lúc 10:05', '18/11'], ap: ['03/07/2026 lúc 14:20', '01/07'], pn: ['06/07/2026 lúc 09:40', '02/07'], bm: ['05/11/2025 lúc 10:00', '03/11/2025'] }[o.id] || ['', ''];
+  var IMP = {
+    ht: [['nhan-su-dot-1.xlsx', '18/11 10:05', 'Thêm 389 · 0 lỗi'], ['nhan-su-dot-2.xlsx (HR)', '03/12 15:20', 'Thêm 211 · <span style="color:#cf1322">17 lỗi</span>']],
+    ap: [['nhan-vien-ban-dau.xlsx', '02/07 10:15', 'Thêm 37 · 0 lỗi']],
+    sm: [['nhan-vien-ban-dau.xlsx', '25/11 09:30', 'Thêm 96 · 0 lỗi']],
+    pn: [['nhan-su-phuong-nam.xlsx', '03/07 15:40', 'Thêm 175 · 0 lỗi']],
+    bm: [['nhan-vien.xlsx', '04/11/2025 09:20', 'Thêm 64 · 0 lỗi']]
+  }[o.id] || [];
+  var LOG = {
+    ht: [['04/12 08:00', 'Hệ thống', 'Gửi nhắc vượt chỗ (còn 9 ngày) cho HR'], ['03/12 15:20', 'Phạm Minh Châu (HR)', 'Import nhan-su-dot-2.xlsx: thêm 211, lỗi 17'],
+      ['02/12 16:42', 'Lê Ngọc (WeUp)', 'Ghi đè cấu hình: nhắc gói sắp hết hiệu lực 30, 7 → 60, 30, 7 ngày · PL-HT-03'], ['02/12 16:40', 'Lê Ngọc (WeUp)', 'Ghi đè cấu hình: nhắc trước hạn học 7, 1 → 10, 3, 1 ngày · PL-HT-03'],
+      ['20/11 14:30', 'Lê Ngọc (WeUp)', 'Giảm Gói Khối Văn phòng 320 → 300 chỗ · lý do: phụ lục HĐ-2026-118'], ['18/11 10:05', 'Lê Ngọc (WeUp)', 'Bàn giao & gửi 389 lời mời'], ['16/11 09:12', 'Lê Ngọc (WeUp)', 'Thêm Gói Quản lý (60 chỗ)']],
+    ap: [['03/12 09:15', 'Hệ thống', '2 lời mời gửi lỗi (địa chỉ không nhận thư)'], ['28/11 10:20', 'Phạm Minh Châu (HR)', 'Thêm tay 3 người vào Gói Tiêu chuẩn'], ['03/07 14:20', 'Lê Ngọc (WeUp)', 'Bàn giao & gửi 37 lời mời'],
+      ['02/07 10:15', 'Lê Ngọc (WeUp)', 'Import nhan-vien-ban-dau.xlsx: thêm 37, 0 lỗi'], ['01/07 16:30', 'Phạm Minh Châu (HR)', 'Nhận lời mời HR đầu tiên'], ['30/06 11:00', 'Lê Ngọc (WeUp)', 'Thêm Gói Tiêu chuẩn (50 chỗ, từ 01/07/2026) · HĐ-2026-102']],
+    sm: [['04/12 10:03', 'Hệ thống', 'Lời mời HR đầu tiên gửi lỗi: hr@saomai-minhhoa.vn'], ['04/12 10:02', 'Lê Ngọc (WeUp)', 'Mời HR đầu tiên hr@saomai-minhhoa.vn'], ['25/11 09:30', 'Lê Ngọc (WeUp)', 'Import nhan-vien-ban-dau.xlsx: thêm 96, 0 lỗi (chưa gửi mời)'],
+      ['24/11 16:10', 'Lê Ngọc (WeUp)', 'Gắn 7 nội dung vào Gói Tiêu chuẩn'], ['24/11 15:45', 'Lê Ngọc (WeUp)', 'Thêm Gói Tiêu chuẩn (120 chỗ, từ 01/12/2026) · HĐ-2026-140'], ['24/11 15:30', 'Lê Ngọc (WeUp)', 'Tạo doanh nghiệp (Đang thiết lập)']],
+    pn: [['28/11 11:20', 'Lê Hải Yến (HR)', 'Gửi 7 lời mời cho nhân viên mới'], ['10/11 15:05', 'Lê Ngọc (WeUp)', 'Ghi đè cấu hình: hạn link mời 14 → 21 ngày · HĐ-2026-095 / PL-01'],
+      ['10/11 15:02', 'Lê Ngọc (WeUp)', 'Ghi đè cấu hình: ân hạn vượt chỗ 30 → 45 ngày · HĐ-2026-095 / PL-01'], ['06/07 09:40', 'Lê Ngọc (WeUp)', 'Bàn giao & gửi 175 lời mời'],
+      ['03/07 15:40', 'Lê Ngọc (WeUp)', 'Import nhan-su-phuong-nam.xlsx: thêm 175, 0 lỗi'], ['02/07 08:30', 'Lê Hải Yến (HR)', 'Nhận lời mời HR đầu tiên']],
+    bm: [['15/11 09:00', 'Lê Ngọc (WeUp)', 'Tạm ngưng doanh nghiệp · lý do: chờ gia hạn hợp đồng'], ['31/10 23:59', 'Hệ thống', 'Gói Tiêu chuẩn hết hiệu lực'], ['24/10 08:00', 'Hệ thống', 'Nhắc HR và CEO: gói hết hiệu lực sau 7 ngày'],
+      ['01/10 08:00', 'Hệ thống', 'Nhắc HR và CEO: gói hết hiệu lực sau 30 ngày'], ['05/11/2025 10:00', 'Lê Ngọc (WeUp)', 'Bàn giao & gửi 64 lời mời']]
+  }[o.id] || [];
   var pending = o.status === 'pending';
+  var OV = C.OVERRIDES[o.id] || {}, nOv = Object.keys(OV).length;
+  function eff(k) { return OV[k] ? OV[k].v : C.SETTINGS.filter(function (s) { return s.key === k; })[0].def; }
+  var grace = eff('seat.overAllocationGraceDays');
   function T(k, label, cnt) { return '<a href="?id=' + o.id + '&tab=' + k + '" aria-current="' + (tab === k ? 'page' : 'false') + '">' + label + (cnt != null ? ' <span class="cnt">' + cnt + '</span>' : '') + '</a>'; }
 
   function overview() {
     var CL = pending ? [['ok', 'Thông tin doanh nghiệp đủ', 'Mã, slug, logo, người liên hệ'], ['ok', 'Có gói hiệu lực', 'Gói Tiêu chuẩn · 120 chỗ · từ 01/12/2026'], ['ok', 'Nội dung gói', '7 nội dung'],
       ['no', 'HR đầu tiên nhận lời mời', 'Đã mời hr@saomai-minhhoa.vn lúc 04/12 10:02 · gửi lỗi'], ['ok', 'Import ban đầu', '96 người đã import, chưa gửi lời mời']]
-      : [['ok', 'Thông tin doanh nghiệp đủ', ''], ['ok', 'Có gói hiệu lực', PK.filter(function (p) { return p.st[1] === 'Hiệu lực'; }).length + ' gói'], ['ok', 'Nội dung gói', ''], ['ok', 'HR đầu tiên nhận lời mời', o.hr + ' · 18/11'], ['ok', 'Đã bàn giao', '18/11/2026 lúc 10:05 bởi Lê Ngọc (WeUp)']];
+      : [['ok', 'Thông tin doanh nghiệp đủ', ''], (function () { var n = PK.filter(function (p) { return p.st[1] === 'Hiệu lực'; }).length; return n ? ['ok', 'Có gói hiệu lực', n + ' gói'] : ['off', 'Không còn gói hiệu lực', 'Gói cuối hết hạn ' + PK[PK.length - 1].to]; })(), ['ok', 'Nội dung gói', ''], ['ok', 'HR đầu tiên nhận lời mời', o.hr + ' · ' + HAND[1]], ['ok', 'Đã bàn giao', HAND[0] + ' bởi Lê Ngọc (WeUp)']];
     var ready = CL.every(function (c) { return c[0] === 'ok'; });
     var check = '<ul class="checklist">' + CL.map(function (c) { return '<li class="' + c[0] + '"><span class="mk">' + (c[0] === 'ok' ? ic('check') : '') + '</span><span><b>' + c[1] + '</b><small>' + c[2] + '</small></span>' +
       (c[0] === 'no' ? '<button class="cbtn" type="button" data-toast="Đã gửi lại lời mời HR đầu tiên">Gửi lại</button>' : '<span></span>') + '</li>'; }).join('') + '</ul>';
@@ -43,14 +72,14 @@
       (ready ? '' : '<div class="calert warn" style="margin:0">' + ic('alert') + '<span>Chưa bàn giao được: HR đầu tiên chưa nhận lời mời.</span></div>') +
       '<div><button class="cbtn pri" type="button"' + (ready ? '' : ' disabled') + ' data-toast="Đã bàn giao, đang gửi 96 lời mời">' + ic('send') + 'Bàn giao & gửi 96 lời mời</button></div></div></section>'
       : '<section class="cm-card"><div class="cm-card-h"><h2>Nhật ký gần đây</h2><a class="cbtn link" href="?id=' + o.id + '&tab=log">Xem tất cả</a></div><div class="cm-card-b">' + logList(3) + '</div></section>';
-    return (big ? '<div class="calert err">' + ic('alert') + '<span><b>Gói Khối Văn phòng vượt 12 chỗ</b> từ 14/11/2026. Sau 30 ngày (13/12/2026) gói ngừng cấp quyền học tới khi hết vượt. HR đã được nhắc. <a href="?id=ht&tab=packages">Xem gói</a></span></div>' : '') +
+    return (big ? '<div class="calert err">' + ic('alert') + '<span><b>Gói Khối Văn phòng vượt 12 chỗ</b> từ 14/11/2026. Sau ân hạn ' + grace + ' ngày (13/12/2026) gói ngừng cấp quyền học tới khi hết vượt. HR đã được nhắc. <a href="?id=ht&tab=packages">Xem gói</a></span></div>' : '') +
       '<div class="two-col"><div class="stack"><section class="cm-card"><div class="cm-card-h"><h2>Thông tin</h2><button class="cbtn" type="button" data-toast="Sửa thông tin doanh nghiệp">Sửa</button></div><div class="cm-card-b"><dl class="kv">' +
       '<dt>Tên</dt><dd>' + o.name + '</dd><dt>Mã / slug</dt><dd>' + o.code + ' · b2b.weupbook.com/o/' + o.slug + '</dd><dt>Trạng thái</dt><dd><span class="ctag ' + C.ST[o.status][0] + '">' + C.ST[o.status][1] + '</span></dd>' +
-      '<dt>Logo</dt><dd><span class="org-cell"><span class="lg">' + o.short + '</span><span style="color:var(--cm-muted)">Hiện cao 24px cạnh logo WeUp</span></span></dd><dt>HR</dt><dd>' + o.hr + '</dd><dt>Chỗ</dt><dd>' + o.held + ' / ' + o.bought + ' trên ' + o.pk + ' gói hiệu lực</dd></dl></div></section>' + hand + '</div>' +
+      '<dt>Logo</dt><dd><span class="org-cell"><span class="lg">' + o.short + '</span><span style="color:var(--cm-muted)">Hiện cao 24px cạnh logo WeUp</span></span></dd><dt>HR</dt><dd>' + o.hr + '</dd><dt>Chỗ</dt><dd>' + o.held + ' / ' + o.bought + ' trên ' + o.pk + ' gói hiệu lực</dd><dt>Cấu hình</dt><dd>' + (nOv ? nOv + ' thông số ghi đè · <a href="?id=' + o.id + '&tab=settings">Xem</a>' : 'Dùng mặc định hệ thống · <a href="?id=' + o.id + '&tab=settings">Xem</a>') + '</dd></dl></div></section>' + hand + '</div>' +
       '<div class="stack"><section class="cm-card"><div class="cm-card-h"><h2>' + (pending ? 'Điều kiện bàn giao' : 'Bàn giao') + '</h2></div><div class="cm-card-b">' + check + '</div></section>' +
       '<section class="cm-card"><div class="cm-card-h"><h2>Thao tác</h2></div><div class="cm-card-b" style="display:flex;gap:8px;flex-wrap:wrap">' +
       (pending ? '<button class="cbtn" type="button" data-open="dr-hr">Mời HR đầu tiên</button>' : '') +
-      '<button class="cbtn" type="button" data-toast="Tạm ngưng: người học bị chặn ngay, HR/CEO chỉ xem">Tạm ngưng doanh nghiệp</button><button class="cbtn danger" type="button" data-toast="Lưu trữ: không mở lại được, giữ dữ liệu theo chính sách">Lưu trữ</button></div></section></div></div>';
+      (o.status === 'suspended' ? '<button class="cbtn" type="button" data-toast="Mở lại: cần ít nhất một gói hiệu lực để người học vào học">Mở lại doanh nghiệp</button>' : '<button class="cbtn" type="button" data-toast="Tạm ngưng: người học bị chặn ngay, HR/CEO chỉ xem">Tạm ngưng doanh nghiệp</button>') + '<button class="cbtn danger" type="button" data-toast="Lưu trữ: không mở lại được, giữ dữ liệu theo chính sách">Lưu trữ</button></div></section></div></div>';
   }
   function packages() {
     var rows = PK.map(function (p) {
@@ -81,15 +110,30 @@
       '<div class="drop">' + ic('upload') + '<b>Kéo file vào đây</b><button class="cbtn" type="button" data-toast="Đang kiểm tra file… xem trước theo gói giống màn HR">Chọn file</button><span class="help">.csv (UTF-8) hoặc .xlsx · tối đa 2 MB · tối đa 1.000 dòng</span></div>' +
       '<p><a href="#" data-toast="Tải file mẫu">' + ic('download') + ' Tải file mẫu</a></p></div></section>' +
       '<section class="cm-card"><div class="cm-card-h"><h2>Lần import</h2></div><div class="table-scroll"><table class="ctable"><thead><tr><th>File</th><th>Lúc</th><th>Kết quả</th></tr></thead><tbody>' +
-      (big ? '<tr><td>nhan-su-dot-1.xlsx</td><td>18/11 10:05</td><td>Thêm 389 · 0 lỗi</td></tr><tr><td>nhan-su-dot-2.xlsx (HR)</td><td>03/12 15:20</td><td>Thêm 211 · <span style="color:#cf1322">17 lỗi</span></td></tr>'
-        : '<tr><td>nhan-vien-ban-dau.xlsx</td><td>25/11 09:30</td><td>Thêm ' + o.held + ' · 0 lỗi</td></tr>') + '</tbody></table></div></section></div>';
+      IMP.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td>' + r[2] + '</td></tr>'; }).join('') + '</tbody></table></div></section></div>';
+  }
+  function settingsTab() {
+    if (state === 'loading') return '<section class="cm-card" aria-busy="true"><div class="cm-card-b" style="display:grid;gap:12px">' + [1, 2, 3, 4].map(function () { return '<div class="skel" style="height:40px"></div>'; }).join('') + '</div></section>';
+    var rows = C.GROUPS.map(function (g) {
+      return '<tr><th colspan="5" style="background:#fff;color:var(--cm-muted);font-size:13px;padding-top:16px">' + g[1] + '</th></tr>' + C.SETTINGS.filter(function (x) { return x.grp === g[0]; }).map(function (x) {
+        var v = OV[x.key];
+        return '<tr><td><b style="color:var(--cm-ink);font-weight:500">' + x.name + '</b><div class="set-key">' + x.key + '</div></td>' +
+          '<td style="white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--cm-ink);font-weight:' + (v ? 600 : 400) + '">' + C.fmtSetting(x, v ? v.v : x.def) + '</td>' +
+          '<td>' + (v ? '<span class="src"><span><span class="ctag blue">Ghi đè</span></span><small>' + v.ref + ' · ' + v.at + '</small></span>' : '<span class="ctag gray">Mặc định</span>') + '</td>' +
+          '<td style="white-space:nowrap;color:var(--cm-muted);font-variant-numeric:tabular-nums">' + C.fmtSetting(x, x.def) + '</td>' +
+          '<td class="r"><span class="row-acts"><button class="cbtn link" type="button" data-ov="' + x.key + '">' + (v ? 'Sửa ghi đè' : 'Ghi đè') + '</button>' +
+          (v ? '<button class="cbtn link" type="button" data-revert="' + x.key + '">' + ic('undo') + 'Về mặc định</button>' : '') + '</span></td></tr>';
+      }).join('');
+    }).join('');
+    return '<section class="cm-card"><div class="cm-card-h"><div><h2>Cấu hình riêng</h2><p class="cms-sub" style="margin:4px 0 0">Thông số không ghi đè dùng mặc định của hệ thống. Ghi đè cần mã hợp đồng hoặc phụ lục.</p></div>' +
+      (nOv ? '<span class="ctag blue">' + nOv + ' ghi đè</span>' : '') + '</div>' +
+      '<div class="table-scroll"><table class="ctable"><thead><tr><th>Thông số</th><th>Đang áp dụng</th><th>Nguồn</th><th>Mặc định hệ thống</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></section>';
   }
   function logList(n) {
-    var L = [['04/12 08:00', 'Hệ thống', 'Gửi nhắc vượt chỗ (còn 9 ngày) cho HR'], ['03/12 15:20', 'Phạm Minh Châu (HR)', 'Import nhan-su-dot-2.xlsx: thêm 211, lỗi 17'], ['20/11 14:30', 'Lê Ngọc (WeUp)', 'Giảm Gói Khối Văn phòng 320 → 300 chỗ · lý do: phụ lục HĐ-2026-118'],
-      ['18/11 10:05', 'Lê Ngọc (WeUp)', 'Bàn giao & gửi 389 lời mời'], ['16/11 09:12', 'Lê Ngọc (WeUp)', 'Thêm Gói Quản lý (60 chỗ)']];
-    return '<ul class="checklist">' + L.slice(0, n).map(function (l) { return '<li style="grid-template-columns:110px minmax(0,1fr)"><span style="color:var(--cm-muted)">' + l[0] + '</span><span><b>' + l[2] + '</b><small>' + l[1] + '</small></span></li>'; }).join('') + '</ul>';
+    var L = LOG;
+    return '<ul class="checklist">' + L.slice(0, n).map(function (l) { return '<li style="grid-template-columns:128px minmax(0,1fr)"><span style="color:var(--cm-muted)">' + l[0] + '</span><span><b>' + l[2] + '</b><small>' + l[1] + '</small></span></li>'; }).join('') + '</ul>';
   }
-  function log() { return '<section class="cm-card"><div class="cm-card-h"><h2>Nhật ký thao tác</h2><button class="cbtn" type="button" data-toast="Xuất nhật ký CSV">' + ic('download') + 'Xuất</button></div><div class="cm-card-b">' + logList(5) + '</div></section>'; }
+  function log() { return '<section class="cm-card"><div class="cm-card-h"><h2>Nhật ký thao tác</h2><button class="cbtn" type="button" data-toast="Xuất nhật ký CSV">' + ic('download') + 'Xuất</button></div><div class="cm-card-b">' + logList(LOG.length) + '</div></section>'; }
 
   var drawers =
     '<div class="cdrawer" id="dr-pkg" role="dialog" aria-modal="true" aria-labelledby="dp-t"><div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="dp-t">Gia hạn / đổi số chỗ</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb cform">' +
@@ -114,11 +158,89 @@
     '<p class="h">HR vào cổng ở chế độ Đang thiết lập để chuẩn bị phòng ban, nhân sự, chương trình trước khi bàn giao.</p></div>' +
     '<div class="pf"><button class="cbtn" type="button" data-close>Huỷ</button><button class="cbtn pri" type="button" data-close data-toast="Đã gửi lời mời HR">Gửi lời mời</button></div></div></div>';
 
-  var body = tab === 'packages' ? packages() : tab === 'content' ? content() : tab === 'import' ? imports() : tab === 'log' ? log() : overview();
+  drawers += '<div class="cdrawer" id="dr-ov" role="dialog" aria-modal="true" aria-labelledby="do-t"></div><div class="cdrawer" id="dr-revert" role="dialog" aria-modal="true" aria-labelledby="dv-t"></div>';
+  var body = tab === 'packages' ? packages() : tab === 'content' ? content() : tab === 'import' ? imports() : tab === 'log' ? log() : tab === 'settings' ? settingsTab() : overview();
   root.innerHTML = '<nav class="cms-crumbs" aria-label="Đường dẫn"><a href="orgs.html">Doanh nghiệp</a>' + ic('right') + '<span>' + o.name + '</span></nav>' +
     '<div class="cms-top"><div style="display:flex;gap:12px;align-items:center"><span class="org-cell"><span class="lg" style="width:40px;height:40px">' + o.short + '</span></span><div><h1 class="cms-title">' + o.name + '</h1><p class="cms-sub">' + o.code + ' · <span class="ctag ' + C.ST[o.status][0] + '">' + C.ST[o.status][1] + '</span></p></div></div>' +
     '</div>' +
-    '<nav class="ctabs" aria-label="Doanh nghiệp">' + T('overview', pending ? 'Tổng quan & bàn giao' : 'Tổng quan') + T('packages', 'Gói', PK.length) + T('content', 'Nội dung gói') + T('import', 'Import ban đầu') + T('log', 'Nhật ký') + '</nav>' + body + drawers;
+    '<nav class="ctabs" aria-label="Doanh nghiệp">' + T('overview', pending ? 'Tổng quan & bàn giao' : 'Tổng quan') + T('packages', 'Gói', PK.length) + T('content', 'Nội dung gói') + T('import', 'Import ban đầu') + T('settings', 'Cấu hình', nOv || null) + T('log', 'Nhật ký') + '</nav>' + body + drawers;
+
+  /* Tab Cấu hình: ghi đè / về mặc định (b2b-spec §9.2, §10.4 PUT / DELETE /organizations/{id}/settings/{key}, POST …/settings/preview). */
+  var GRACE = 'seat.overAllocationGraceDays', OA = 'reminder.overAllocationBeforeDays', TODAY = new Date(2026, 11, 4);
+  function S(k) { return C.SETTINGS.filter(function (x) { return x.key === k; })[0]; }
+  function pdate(t) { var p = t.split('/'); return new Date(+p[2], +p[1] - 1, +p[0]); }
+  function fdate(dt) { return ('0' + dt.getDate()).slice(-2) + '/' + ('0' + (dt.getMonth() + 1)).slice(-2) + '/' + dt.getFullYear(); }
+  function parse(x, raw) { return x.list ? String(raw).split(/[,\s]+/).filter(Boolean).map(Number) : (String(raw).trim() === '' ? NaN : Number(raw)); }
+  function check(x, v) {
+    if (x.list) {
+      if (!v.length) return 'Cần ít nhất 1 mốc.';
+      if (v.length > 3) return 'Tối đa 3 mốc.';
+      if (v.some(function (n) { return isNaN(n) || n < x.min || n > x.max; })) return 'Mỗi mốc từ ' + x.min + ' đến ' + x.max + ' ngày.';
+      if (v.some(function (n, i) { return v.indexOf(n) !== i; })) return 'Các mốc không được trùng nhau.';
+      if (x.key === OA && v.some(function (n) { return n >= eff(GRACE); })) return 'Mốc nhắc phải nhỏ hơn ân hạn của doanh nghiệp này (' + eff(GRACE) + ' ngày).';
+      return '';
+    }
+    if (isNaN(v) || v < x.min || v > x.max) return 'Nhập từ ' + x.min + ' đến ' + x.max + (x.unit === '%' ? '%' : ' ' + x.unit) + '.';
+    if (x.key === GRACE && eff(OA).some(function (n) { return n >= v; })) return 'Ân hạn phải lớn hơn mốc nhắc vượt chỗ (' + eff(OA).join(', ') + ' ngày).';
+    return '';
+  }
+  function impact(x, v) {
+    if (x.key !== GRACE || isNaN(v)) return [];
+    return PK.filter(function (p) { return p.over && p.held > p.seats; }).map(function (p) {
+      var lock = pdate(p.over); lock.setDate(lock.getDate() + v); return { p: p, lock: lock };
+    }).filter(function (r) { return r.lock <= TODAY; });
+  }
+  function openOv(k, preset) {
+    var x = S(k), v = OV[k], cur = preset != null ? preset : (v ? (x.list ? v.v.join(', ') : v.v) : (x.list ? x.def.join(', ') : x.def));
+    var dr = document.getElementById('dr-ov'), demo = preset != null;
+    dr.innerHTML = '<div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="do-t">' + (v ? 'Sửa ghi đè' : 'Ghi đè cho doanh nghiệp') + '</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb cform">' +
+      '<dl class="cmp"><dt>Thông số</dt><dd>' + x.name + '</dd><dt>Mặc định hệ thống</dt><dd>' + C.fmtSetting(x, x.def) + '</dd>' + (v ? '<dt>Đang ghi đè</dt><dd>' + C.fmtSetting(x, v.v) + ' (' + v.ref + ')</dd>' : '') + '</dl>' +
+      '<div><label class="l" for="ov-v">Giá trị cho ' + o.name + '</label>' +
+      (x.list ? '<input class="cfield" id="ov-v" style="width:100%" value="' + cur + '" inputmode="numeric" aria-describedby="ov-m">'
+        : '<div class="set-in"><input class="cfield" id="ov-v" type="number" min="' + x.min + '" max="' + x.max + '" value="' + cur + '" aria-describedby="ov-m"><span class="set-unit">' + (x.unit === '%' ? '% thời lượng' : x.unit) + '</span></div>') +
+      '<p class="h" id="ov-m" data-ov-msg></p></div><div data-ov-impact></div>' +
+      '<div><label class="l" for="ov-r">Mã hợp đồng / phụ lục</label><input class="cfield" id="ov-r" style="width:100%" value="' + (v ? v.ref : demo ? 'PL-' + o.short + '-04' : '') + '" placeholder="VD: PL-' + o.short + '-04"></div>' +
+      '<div><label class="l" for="ov-why">Lý do</label><textarea class="cfield" id="ov-why" style="width:100%;height:80px;padding:8px 11px">' + (v ? v.reason : demo ? 'Theo phụ lục hợp đồng mới' : '') + '</textarea><p class="h">Ghi vào nhật ký cùng giá trị trước và sau.</p></div>' +
+      '<div class="calert info" style="margin:0">' + ic('info') + '<span>' + x.change + '</span></div></div>' +
+      '<div class="pf"><button class="cbtn" type="button" data-close>Huỷ</button><button class="cbtn pri" type="button" data-ov-save>Lưu ghi đè</button></div></div>';
+    dr.classList.add('open'); dr._key = k; refreshOv(); document.getElementById('ov-v').focus();
+  }
+  function refreshOv() {
+    var dr = document.getElementById('dr-ov'), x = S(dr._key), inp = document.getElementById('ov-v'), val = parse(x, inp.value), e = check(x, val);
+    var m = dr.querySelector('[data-ov-msg]');
+    m.className = e ? 'set-err' : 'h';
+    m.innerHTML = e ? ic('alert') + '<span>' + e + '</span>' : (x.list ? 'Tối đa 3 mốc, cách nhau bằng dấu phẩy. Mỗi mốc ' + x.min + '–' + x.max + ' ngày.' : 'Từ ' + x.min + ' đến ' + x.max + (x.unit === '%' ? '%' : ' ' + x.unit) + '.');
+    inp.classList.toggle('is-invalid', !!e);
+    var A = e ? [] : impact(x, val), box = dr.querySelector('[data-ov-impact]');
+    box.innerHTML = A.length ? '<div class="calert err" role="alert" style="margin:0">' + ic('alert') + '<span><b>' + A.map(function (r) { return r.p.name; }).join(', ') + ' sẽ ngừng cấp quyền học ngay khi lưu.</b> Gói vượt ' + (A[0].p.held - A[0].p.seats) + ' chỗ từ ' + A[0].p.over + '; với ân hạn ' + val + ' ngày, mốc khoá là ' + fdate(A[0].lock) + ' (đã qua). Người giữ chỗ chỉ còn xem lộ trình và kết quả cũ tới khi HR gỡ bớt người.</span></div>' : '';
+    var ok = !e && document.getElementById('ov-r').value.trim() && document.getElementById('ov-why').value.trim();
+    var btn = dr.querySelector('[data-ov-save]');
+    btn.disabled = !ok;
+    btn.textContent = A.length ? 'Lưu và khoá ' + A.length + ' gói' : 'Lưu ghi đè';
+    btn.style.cssText = A.length && ok ? 'background:#cf1322;border-color:#cf1322' : '';
+    btn._impact = A.length;
+  }
+  function openRevert(k) {
+    var x = S(k), v = OV[k], dr = document.getElementById('dr-revert');
+    dr.innerHTML = '<div class="bg" data-close></div><div class="pn"><div class="ph"><h2 id="dv-t">Về mặc định hệ thống?</h2><button class="x-btn" type="button" aria-label="Đóng" data-close>' + ic('x') + '</button></div><div class="pb cform">' +
+      '<dl class="cmp"><dt>Thông số</dt><dd>' + x.name + '</dd><dt>Đang ghi đè</dt><dd>' + C.fmtSetting(x, v.v) + ' (' + v.ref + ')</dd><dt>Sau khi đổi</dt><dd>' + C.fmtSetting(x, x.def) + ' (mặc định hệ thống)</dd></dl>' +
+      '<div><label class="l" for="rv-why">Lý do</label><textarea class="cfield" id="rv-why" style="width:100%;height:80px;padding:8px 11px"></textarea></div>' +
+      '<div class="calert info" style="margin:0">' + ic('info') + '<span>' + x.change + '</span></div></div>' +
+      '<div class="pf"><button class="cbtn" type="button" data-close>Giữ ghi đè</button><button class="cbtn pri" type="button" data-close data-toast="Đã về mặc định hệ thống, ghi nhật ký">Về mặc định</button></div></div>';
+    dr.classList.add('open'); document.getElementById('rv-why').focus();
+  }
+  document.addEventListener('click', function (e) {
+    var b;
+    if ((b = e.target.closest('[data-ov]'))) openOv(b.getAttribute('data-ov'));
+    if ((b = e.target.closest('[data-revert]'))) openRevert(b.getAttribute('data-revert'));
+    if ((b = e.target.closest('[data-ov-save]')) && !b.disabled) {
+      var x = S(document.getElementById('dr-ov')._key);
+      document.getElementById('dr-ov').classList.remove('open');
+      C.toast(b._impact ? 'Đã ghi đè ân hạn. Gói vượt chỗ đã ngừng cấp quyền học, HR được thông báo.' : 'Đã ghi đè ' + x.name.toLowerCase() + ', ghi nhật ký');
+    }
+  });
+  document.addEventListener('input', function (e) { if (e.target.closest('#dr-ov')) refreshOv(); });
+  if (tab === 'settings' && C.qs.get('open')) openOv(C.qs.get('open'), C.qs.get('v'));
 })();
 </script>
 </body>

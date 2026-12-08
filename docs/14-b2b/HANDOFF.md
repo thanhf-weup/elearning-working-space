@@ -16,6 +16,7 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
 | Impeccable `init` + `document` | Bối cảnh sản phẩm và hệ thống hình ảnh (lấy từ `apps/web`) | `elearning-fe/apps/workspace/PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json` |
 | Thiết kế 5 đợt màn | Prototype HTML tĩnh: 26 trang, 36 trạng thái màn | `docs/14-b2b/design/` |
 | Trang học theo loại nội dung (07/12) | Khoá học với 6 dạng bài (video HLS, YouTube, audio, PDF, Office, bài viết), ebook, sách nói, podcast, thanh nghe thu nhỏ; quy tắc hoàn thành §9.1 trong spec | `docs/14-b2b/design/learner/course.html`, `ebook.html`, `audiobook.html`, `podcast.html`, `assets/player.css` |
+| Cấu hình ngưỡng theo DN (08/12) | 9 tham số (ngưỡng nghe/xem, mốc nhắc, ân hạn vượt chỗ, hạn lời mời) có mặc định cố định trong hệ thống; CMS chỉ ghi đè theo DN; spec §9.2 (bảng đủ tham số 4 nhóm), B43, API §10.4, `SETTING_INVALID`, U17 | `b2b-spec.md`, tab `?tab=settings` của `docs/14-b2b/design/cms/org.html` |
 
 **Chưa làm:** đẩy lên Figma; chạy đầy đủ `/impeccable critique` + `audit`; code thật.
 
@@ -44,7 +45,7 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
 | HR | `admin/overview.html`, `members.html` (3 tab, có wizard Import), `departments.html`, `programs.html`, `program-edit.html`, `assign.html`, `assign-new.html`, `reports.html` | Thiết kế từ 1024px |
 | CEO | `ceo/summary.html` | Kỳ tháng, xu hướng 6 tháng, phòng ban → người |
 | Ngoài cổng | `entry/space-picker.html`, `invite.html`, `handoff.html`, `blocked.html` | Popup chọn không gian nằm trên trang web cá nhân |
-| CMS | `cms/orgs.html`, `org.html` (các tab), `invites-failed.html` | Phong cách CMS hiện có (`elearning-cms/UIRULE.md`) |
+| CMS | `cms/orgs.html`, `org.html` (các tab, gồm Cấu hình), `invites-failed.html` | Phong cách CMS hiện có (`elearning-cms/UIRULE.md`) |
 
 ### Phần dùng chung
 
@@ -101,6 +102,12 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
 - Đã áp vào prototype: component `B2B.audioConsole()` trong `assets/shell.js` + `.aconsole` trong `assets/player.css`, dùng cho `audiobook.html`, podcast audio, bài audio trong `course.html` và thanh thu nhỏ (`.mini-dock`).
 - Ảnh gốc trình nghe web cá nhân (chụp 07/12) ở cùng thư mục: `current.png`, `current-podcast.png`, `current-studio.png`.
 
+### Cấu hình ngưỡng (08/12)
+- Người dùng chọn: mặc định cố định trong hệ thống (không có trang cấu hình chung), CMS chỉ ghi đè theo DN; đưa về CMS ngưỡng nghe/xem 90%, mốc nhắc và thông báo, ân hạn vượt chỗ 30 ngày, hạn lời mời 14 ngày. Giữ cố định: đo giờ học, giới hạn import, quy tắc hoàn thành không phải số. Quiz vẫn do HR đặt.
+- Giá trị mặc định giữ đúng số PO đã chốt. Ân hạn tính lúc đọc (`over_allocated_since` + giá trị hiệu lực), nên giảm ân hạn của một DN phải xem trước gói bị khoá ngay (`POST /organizations/{id}/settings/preview`; demo `cms/org.html?id=ht&tab=settings&open=seat.overAllocationGraceDays&v=15`). Drawer ghi đè kiểm khoảng hợp lệ ngay khi gõ.
+- Dữ liệu minh hoạ ghi đè ở Hưng Thịnh (nhắc trước hạn, nhắc hợp đồng) và Phương Nam (ân hạn 45 ngày, hạn mời 21 ngày), chọn khoá không hiện số trên cổng để cổng không mâu thuẫn với CMS.
+- PO đã chốt (08/12): cho ghi đè ân hạn vượt chỗ và hạn lời mời theo DN; công thức tỉ lệ đúng hạn và tỉ lệ kích hoạt; giới hạn tệp bài nộp (pdf, docx, xlsx, pptx, png, jpg; ≤ 20 MB / tệp; ≤ 5 tệp), đã áp vào `learner/submission.html`. Còn mở: khoảng hợp lệ các ô quiz.
+
 ### Claude tự quyết, cần người dùng duyệt
 1. **Bìa nội dung ở Kho học** là mảng màu kèm biểu tượng theo loại nội dung, không dùng ảnh bìa giả.
 2. **Màn quiz:** đồng hồ ở góc trên, có khung lưới số câu, đánh dấu xem lại, hộp xác nhận trước khi nộp.
@@ -126,6 +133,7 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
    - Cấu hình Kong thật cho `/b2b/*`; kênh nhận cảnh báo.
    - Tham số đo giờ học: heartbeat 30 giây, ngưỡng không tương tác 60 giây, trần 12 giờ/ngày.
    - Thêm: ai soạn bộ câu hỏi quiz (§3, mục 4).
+   - Thêm (08/12): khoảng hợp lệ các ô quiz (spec §9.2 nhóm B).
 5. **Code** theo thứ tự §15 của spec: S1 Kong → S2 core `b2b-org` → S3 auth handoff → S4 learning + assessment → S5 reporting → S6 package player → S7 popup trên `apps/web` → S8 `apps/workspace` → S9 CMS. Khi dựng `apps/workspace`, nạp đúng theme của `apps/web` (`apps/web/src/config/theme.config.ts`, `assets/styles/libs/tailwind.css`), không tạo bộ token mới.
 6. **Sau khi code xong màn thật:** chạy lại `/impeccable document` trong `elearning-fe/apps/workspace` để DESIGN.md phản ánh UI thật.
 7. **Việc nhỏ:**
