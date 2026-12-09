@@ -7,9 +7,9 @@ Nguồn: `docs/designs/b2b-weup-for-business.md` (spec B2B phase Web). Mã U01�
 
 ## Affected Pages/Routes
 - `weupbook.com` và `weupbook.vn` — popup chọn không gian sau đăng nhập; route `/b2b-handoff`; trang đăng nhập với `next`.
-- `b2b.weupbook.com/handoff/start`, `/handoff` — mã trao phiên, `state`, cookie host-only.
-- `b2b.weupbook.com/invite/{token}` — chấp nhận lời mời.
-- `b2b.weupbook.com/o/{slug}/...` — Hôm nay, lộ trình, trình học, quiz, nộp bài, màn HR (nhân sự, phòng ban, import, giao học, báo cáo, export), Manager (chấm bài), CEO (tổng hợp).
+- `business.weupbook.com/handoff/start`, `/handoff` — mã trao phiên, `state`, cookie host-only.
+- `business.weupbook.com/invite/{token}` — chấp nhận lời mời.
+- `business.weupbook.com/o/{slug}/...` — Hôm nay, lộ trình, trình học, quiz, nộp bài, màn HR (nhân sự, phòng ban, import, giao học, báo cáo, export), Manager (chấm bài), CEO (tổng hợp).
 - CMS — doanh nghiệp, gói, nội dung gói, import ban đầu, "Bàn giao & gửi lời mời", gia hạn/hủy, lỗi mời/import.
 - `weupbook.com` trình học cá nhân — hồi quy sau khi tách player package.
 

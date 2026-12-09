@@ -119,6 +119,8 @@ File này giúp tiếp tục công việc trên máy khác, hoặc trong một p
 
 ## 4. Việc cần làm tiếp (theo thứ tự)
 
+> **Frontend (08/12):** kế hoạch chuẩn bị cho `elearning-fe` và `elearning-cms` dựa trên code hiện tại, kèm domain từng môi trường (`business.weupbook.com`, staging `stg-business.weupbook.com`): [`frontend-plan.md`](frontend-plan.md).
+
 1. **Duyệt prototype** và 5 mục "Claude tự quyết" ở §3. Chỉnh sửa nhỏ thì sửa thẳng HTML, hoặc dùng `/impeccable live` trên file tĩnh.
 2. **Đánh giá chất lượng:** `/impeccable critique` và `/impeccable audit` cho các màn lõi, sau đó `/impeccable polish`. Đối chiếu đủ các dòng trong bảng trạng thái §12.3 của spec.
 3. **Đẩy lên Figma**, khi người dùng đồng ý. Có thể thử 2–3 màn trước:

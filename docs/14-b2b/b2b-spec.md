@@ -117,7 +117,7 @@ Một hằng duy nhất ở core; `B2BGuard` dùng để chặn, `/b2b/me/spaces
 ## 4. Kiến trúc
 
 ```
-  apps/web (weupbook.com / .vn) ── popup /b2b/me/spaces ──┐        apps/workspace (b2b.weupbook.com, cookie host-only)
+  apps/web (weupbook.com / .vn) ── popup /b2b/me/spaces ──┐        apps/workspace (business.weupbook.com, cookie host-only)
         │ /b2b-handoff (route handler)                    │             handoff/start → handoff → /o/{slug}/...
         ▼                                                 ▼                     │
   auth-service: POST /auth/b2b-handoff/codes (Bearer) ── Redis b2b_handoff:{code} ── POST /auth/b2b-handoff/exchange
@@ -149,13 +149,22 @@ Một hằng duy nhất ở core; `B2BGuard` dùng để chặn, `/b2b/me/spaces
 
 ## 5. Phiên đăng nhập và chuyển không gian
 
-- `b2b.weupbook.com` có **phiên riêng**: cookie `access_token` / `refresh_token` **host-only**. `apps/web` (.com và .vn) **không đổi cookie**. Không dùng cookie `Domain=.weupbook.com` (đã bị gỡ ở `elearning-fe` commit `b6cff883` khi chatbot `tutor.weupbook.com` chuyển sang `postMessage`) (R1).
+- **Domain (người dùng chốt 08/12):**
+
+  | Môi trường | Web cá nhân (`apps/web`) | Cổng B2B (`apps/workspace`) |
+  |---|---|---|
+  | Production | `weupbook.com`, `weupbook.vn` | `business.weupbook.com` (chỉ một domain, không có `.vn`) |
+  | Staging | `staging.weupbook.com` | `stg-business.weupbook.com` |
+  | Local | `localhost:3000` | `localhost:3001` |
+
+  Không đặt cổng dưới đường dẫn của web (`…/business`): cùng host thì cookie host-only của hai phiên đè nhau.
+- `business.weupbook.com` có **phiên riêng**: cookie `b2b_access_token` / `b2b_refresh_token` **host-only**. Tên khác cookie B2C để hai phiên không đè nhau cả khi cùng host (local chung `localhost`). `apps/web` (.com và .vn) **không đổi cookie**. Không dùng cookie `Domain=.weupbook.com` (đã bị gỡ ở `elearning-fe` commit `b6cff883` khi chatbot `tutor.weupbook.com` chuyển sang `postMessage`) (R1).
 - **Vào B2B từ web cá nhân:**
 
 ```
   Người dùng (web .com/.vn)          apps/workspace (b2b)                apps/web route            auth-service
-  bấm DN trong popup ──────────────► GET /handoff/start?org={slug}
-                                      tạo state, cookie host-only 5'
+  bấm DN trong popup ──────────────► GET /handoff/start?org={slug}&from={origin web}
+                                      tạo state, cookie host-only 5'; from hợp lệ → cookie b2b_home
                                       302 → {web}/b2b-handoff?state=… ──► (đã đăng nhập?)
                                                                           chưa → /login, lưu next ở cookie post_login_next (10'),
                                                                                  sau login / google-callback / đăng ký đọc lại, kiểm allowlist
@@ -169,7 +178,9 @@ Một hằng duy nhất ở core; `B2BGuard` dùng để chặn, `/b2b/me/spaces
                                       ghi cookie host-only → 302 /o/{slug}/… (màn đầu theo §12.2)
 ```
 
-- Vào thẳng `b2b.weupbook.com` khi chưa có phiên B2B (bookmark, email, link mời): workspace đi qua `handoff/start` như trên; workspace **không có form đăng nhập riêng**.
+- **Web gốc (`{web}`):** `from` chỉ nhận origin trong allowlist `NEXT_PUBLIC_WEB_ORIGINS` (production `https://weupbook.com`, `https://weupbook.vn`; staging `https://staging.weupbook.com`), lưu ở cookie host-only `b2b_home`. Dùng cho bước chuyển sang web khi chưa có phiên và cho nút "Về Cá nhân". Chưa có `b2b_home` → mặc định `NEXT_PUBLIC_DEFAULT_WEB_URL` (production `https://weupbook.com`).
+- Vào thẳng `business.weupbook.com` khi chưa có phiên B2B (bookmark, email, link mời): workspace đi qua `handoff/start` như trên; workspace **không có form đăng nhập riêng**. Đăng nhập (kể cả Google) luôn diễn ra ở web cá nhân, nên không cần thêm redirect URI Google cho cổng.
+- auth-service chỉ phát / đổi mã trao phiên cho cặp origin web ↔ cổng trong allowlist của môi trường (đọc từ env). core-service dùng `B2B_PORTAL_URL` để dựng link mời trong email.
 - Đăng xuất B2B chỉ xoá cookie B2B và thu hồi refresh token của phiên B2B; không ảnh hưởng web cá nhân. Thu hồi tức thì khi cần: khoá Redis `blacklist:user:<userId>` sẵn có.
 - `next` chỉ chấp nhận đường dẫn `/b2b-handoff` (allowlist), kiểm lúc lưu và lúc đọc.
 
@@ -744,8 +755,8 @@ Làn song song: A = S2 → S4 → S5 (core, tuần tự vì chung `app.module.ts
 |---|---|---|
 | C1 | Web phase 1, Mobile phase 2 trên cùng API (điều chỉnh so với Doc §15/§21/U16) | Chốt |
 | C2 | Nhận diện DN qua membership sau đăng nhập; bỏ subdomain / white-label | Chốt |
-| C3 / Q01 (web) | Hostname `b2b.weupbook.com`; sửa `MAIN_DOMAIN` của workspace | Chốt |
-| C3b / R1 | Phiên B2B riêng, host-only; mã trao phiên cho cả `.com` và `.vn` | Chốt |
+| C3 / Q01 (web) | Hostname `business.weupbook.com` (staging `stg-business.weupbook.com`), một domain cho cả người dùng `.com` và `.vn`; bỏ mô hình subdomain / `MAIN_DOMAIN` cũ của workspace | Chốt (người dùng 08/12, thay `b2b.weupbook.com`) |
+| C3b / R1 | Phiên B2B riêng, host-only, tên cookie `b2b_*`; mã trao phiên cho cả `.com` và `.vn`; ghi nhớ web gốc ở `b2b_home` | Chốt |
 | C4 / Q02 | Một người có thể thuộc nhiều DN | Chốt |
 | C5 / Q11 | Core sở hữu DN / membership | Chốt |
 | C6 | Ngữ cảnh DN trong URL | Chốt |
