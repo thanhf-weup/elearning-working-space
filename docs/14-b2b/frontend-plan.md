@@ -4,7 +4,7 @@
 |---|---|
 | Phạm vi | `elearning-fe` (`apps/web`, `apps/workspace`, `packages/*`) và `elearning-cms` |
 | Căn cứ | [`b2b-spec.md`](b2b-spec.md) v1 (nguồn chuẩn), prototype [`design/`](design/index.html) v1 |
-| Hiện trạng khảo sát | `elearning-fe` nhánh `feat/subscription-download-app` (`6437ca0a`); `elearning-cms` nhánh `develop` (`96efd9c`) |
+| Hiện trạng khảo sát | Khảo sát trên `elearning-fe` `6437ca0a` và `elearning-cms` `develop` `96efd9c`. Đã đối chiếu lại với nhánh làm việc `elearning-fe` `feat/b2b-lms` (tách từ `main`, `97060121`): các file:line dẫn trong tài liệu không đổi |
 | Không chứa | Mốc thời gian, phân công |
 
 Thứ tự theo spec §15:
@@ -116,7 +116,7 @@ Ngoài bảng trên:
 ### Ngoài frontend
 
 - **Hạ tầng:** DNS và TLS cho `stg-business` và `business`.
-- **auth-service:** allowlist cặp origin web ↔ cổng cho từng môi trường.
+- **auth-service:** 2 endpoint trao phiên, không cần allowlist origin (auth không redirect).
 - **core-service:**
   - `B2B_PORTAL_URL` để dựng link mời trong email;
   - thêm origin cổng khi siết CORS (hiện đang là `'*'`, `src/main.ts:15`).
@@ -124,6 +124,19 @@ Ngoài bảng trên:
 ---
 
 ## 3. Nền tảng dùng chung trong `elearning-fe` (làm trước)
+
+> **Đã làm (09/12, nhánh `feat/b2b-lms`):**
+> - **ESLint:** config gốc cho `packages/*` và config riêng cho `apps/workspace`.
+> - **Package:** thêm `@elearning/http` và `@elearning/ui`; bổ sung types / constants B2B.
+> - **Test:** Vitest (15 test); Playwright có project `web` kèm 1 test khói.
+> - **CI:** workflow PR (type-check, lint trừ `apps/web`, Vitest).
+> - **Env:** biến môi trường mới trong `turbo.json` và `.env.example`; `apps/workspace` đã khai báo hai package mới.
+>
+> **Quyết định của người dùng:** `apps/web` **không** chuyển sang `@elearning/ui` / `@elearning/http`, kể cả khi đã có Playwright U15. Hai package chỉ phục vụ app mới, nên chấp nhận trùng code với `apps/web`.
+>
+> **Chưa làm:**
+> - `WSidebar`: cổng có sidebar riêng lọc theo `allowedActions`, làm ở S8.
+> - Lint `apps/web`: còn 76 lỗi có từ trước, chưa đưa vào CI.
 
 1. **ESLint** cho `apps/workspace` và `packages/*` (config gốc hoặc config riêng từng package), để `turbo lint` và hook pre-push chạy được.
 2. **`packages/ui` (mới):**
@@ -134,7 +147,7 @@ Ngoài bảng trên:
      - `WButton`, `WModal`, `WTag`, `WPagination`: chuyển nguyên trạng.
      - `WSidebar`, `WBreadcrumb`: gỡ phụ thuộc `@/i18n/routing` và next-intl, nhận `Link` và nhãn qua props.
      - `WEmptyData`: asset mascot đưa vào package hoặc truyền qua prop.
-   - **`apps/web`:** đổi import sang `@elearning/ui`, giao diện giữ nguyên. Kiểm hồi quy B2C ở bước này.
+   - **`apps/web`:** giữ nguyên bản gốc, không đổi import (quyết định 09/12).
 3. **`@elearning/types`:**
    - B2B DTO theo §10.3 và §10.4: `MeSpaces`, `OrgAccessState`, `B2BAction`, obligation, attempt, quiz, submission, report, import job, keyset page, settings;
    - envelope lỗi có `errorCode` và `details`.
@@ -144,7 +157,7 @@ Ngoài bảng trên:
 5. **HTTP client dùng chung:**
    - tách `apps/web/src/core/utils/base-http.ts` (refresh khi 401 có hàng đợi) ra thành client dùng chung;
    - giữ lại `errorCode` / `details`, cho tắt toast theo từng request;
-   - `apps/web` vẫn chạy như cũ.
+   - `apps/web` giữ `base-http.ts` riêng, không chuyển sang client mới.
 6. **Test:**
    - **Vitest / Jest cho hàm thuần:** gộp tiến độ đơn điệu (R7), bộ cộng heartbeat (B38), map mã lỗi.
    - **Playwright:** U04 (nhận lời mời), U07 (học tiếp giữa thiết bị), U15 (hồi quy B2C, R11).
@@ -199,6 +212,15 @@ Adapter B2C gọi đúng các API đang dùng và không gọi `/b2b/*`. Phải 
 
 ## 5. S7: `apps/web` (popup không gian + handoff, spec §5)
 
+> **Đã làm phần trao phiên (09/12, xem [`deploy-b2b.md`](deploy-b2b.md)):**
+> - route `/api/b2b/handoff`;
+> - trang `/{locale}/dang-nhap-doanh-nghiep`;
+> - `post_login_next` ở đăng nhập email / Google / đăng ký;
+> - mục menu "Không gian doanh nghiệp" sau cờ `NEXT_PUBLIC_B2B_ENTRY_ENABLED`;
+> - sửa `apps/web/Dockerfile` (copy `package.json` của `packages/http`, `packages/ui`).
+>
+> **Còn lại:** popup chọn DN (chờ `/b2b/me/spaces`, S2).
+
 1. **Popup không gian:**
    - thêm mục "Không gian" vào menu `shared/components/layout/UserAvatar.tsx:27-71` và `MobileNavigationDrawer.tsx:245-253`;
    - mở popup qua sự kiện `globalAction___openSpacePicker` trên `eventBus`, cùng cách các modal toàn cục khác đang làm;
@@ -215,6 +237,14 @@ Adapter B2C gọi đúng các API đang dùng và không gọi `/b2b/*`. Phải 
 ---
 
 ## 6. S8: `apps/workspace` (cổng `business.weupbook.com`)
+
+> **Đã làm (09/12):**
+> - **Dọn khung cũ:** bỏ tenant / subdomain, form login, dashboard.
+> - **Session:** `handoff/start`, `handoff`, `handoff/loi`, `dang-nhap`, `api/auth/{refresh-token,logout}`, `api/health`, proxy (refresh / signed-out / trao phiên im lặng).
+> - **Trang tạm** sau khi vào cổng.
+> - **Deploy:** `Dockerfile`, `Makefile`, workflow `deploy-workspace-develop.yml`.
+>
+> **Còn lại:** ngữ cảnh DN `/o/[slug]`, khung app, các màn §12.1.
 
 1. **Gỡ khung cũ:**
    - `lib/tenant*.ts`, `lib/partner.ts`, các biến `WORKSPACE_*`;
@@ -339,7 +369,7 @@ Các tab chuyển qua `?tab=`, theo mẫu `EbookDownloadPage`.
 | Mock / staging cho frontend dùng trong lúc S2, S3 chưa xong | Backend |
 | Sửa ngay ở B2C hay chỉ ở bản B2B các lỗi ở 4.5 | PO / Trưởng IT |
 | DNS, TLS, nginx cho `stg-business` / `business` | Hạ tầng |
-| Tạo `packages/ui` (đề xuất) hay cho workspace import thẳng từ `apps/web` (không khuyến nghị) | Frontend lead |
+| ~~Tạo `packages/ui` hay import thẳng từ `apps/web`~~: đã tạo `packages/ui`, `apps/web` không chuyển (09/12) | — |
 
 ---
 

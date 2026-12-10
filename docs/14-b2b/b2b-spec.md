@@ -118,7 +118,7 @@ Một hằng duy nhất ở core; `B2BGuard` dùng để chặn, `/b2b/me/spaces
 
 ```
   apps/web (weupbook.com / .vn) ── popup /b2b/me/spaces ──┐        apps/workspace (business.weupbook.com, cookie host-only)
-        │ /b2b-handoff (route handler)                    │             handoff/start → handoff → /o/{slug}/...
+        │ /api/b2b/handoff (route handler)                │             handoff/start → handoff → /o/{slug}/...
         ▼                                                 ▼                     │
   auth-service: POST /auth/b2b-handoff/codes (Bearer) ── Redis b2b_handoff:{code} ── POST /auth/b2b-handoff/exchange
                                                                       │ cặp token mới
@@ -162,27 +162,59 @@ Một hằng duy nhất ở core; `B2BGuard` dùng để chặn, `/b2b/me/spaces
 - **Vào B2B từ web cá nhân:**
 
 ```
-  Người dùng (web .com/.vn)          apps/workspace (b2b)                apps/web route            auth-service
-  bấm DN trong popup ──────────────► GET /handoff/start?org={slug}&from={origin web}
-                                      tạo state, cookie host-only 5'; from hợp lệ → cookie b2b_home
-                                      302 → {web}/b2b-handoff?state=… ──► (đã đăng nhập?)
-                                                                          chưa → /login, lưu next ở cookie post_login_next (10'),
-                                                                                 sau login / google-callback / đăng ký đọc lại, kiểm allowlist
-                                                                          có → POST /auth/b2b-handoff/codes {state} (Bearer) ─► mã ≥128 bit,
-                                                                                                                              Redis b2b_handoff:{code}
-                                                                                                                              {userId,state}, TTL 60s
-                                      GET /handoff?c0de=…&state=…  ◄───── 302
-                                      kiểm state = cookie
-                                      POST /auth/b2b-handoff/exchange {code,state} ─────────────────────────────────► GETDEL, rate limit IP,
-                                      ◄─────────────────────────────────────────────────────────────────────────────── cặp token mới
-                                      ghi cookie host-only → 302 /o/{slug}/… (màn đầu theo §12.2)
+  Cổng (apps/workspace)                              Web cá nhân (origin trong allowlist)                   auth-service
+  GET /handoff/start?from&next&switch
+   state 32 byte → cookie b2b_handoff_state {state,next} (httpOnly, 5')
+   from ∈ WEB_ORIGINS → cookie b2b_home; sai/thiếu → b2b_home cũ hoặc DEFAULT_WEB_URL
+   302 ─────────────────────────────────────────────► {home}/api/b2b/handoff?state[&switch=1]
+                                                      switch=1 → đăng xuất phiên web (xoá cookie B2C)
+                                                      có phiên (refresh nếu access hết hạn)
+                                                        → POST /auth/b2b-handoff/codes {state} (Bearer) ───► mã 32 byte, cache
+                                                                                                              b2b_handoff:{code}
+                                                                                                              {userId,email,authenticationId,state}, 60s
+                                                      không có phiên → cookie post_login_next (10')
+                                                        → 302 /{locale}/dang-nhap-doanh-nghiep (trang đăng nhập B2B)
+                                                        → đăng nhập email / Google / đăng ký → lại /api/b2b/handoff
+   GET /handoff?code&state&from ◄─────────────────── 302 (from = origin của chính web)
+   so state với cookie → POST /auth/b2b-handoff/exchange {code,state} + X-Forwarded-For ─────────────────────► đọc + xoá mã, so state,
+   ◄─────────────────────────────────────────────────────────────────────────────────────────────────────────── rate limit IP → cặp token
+   cookie b2b_access_token, b2b_refresh_token (httpOnly); b2b_home theo from; xoá b2b_signed_out → 302 next
+   lỗi → /handoff/loi?ma=HANDOFF_INVALID | TOO_MANY_REQUESTS ("Thử lại" → /handoff/start)
 ```
 
-- **Web gốc (`{web}`):** `from` chỉ nhận origin trong allowlist `NEXT_PUBLIC_WEB_ORIGINS` (production `https://weupbook.com`, `https://weupbook.vn`; staging `https://staging.weupbook.com`), lưu ở cookie host-only `b2b_home`. Dùng cho bước chuyển sang web khi chưa có phiên và cho nút "Về Cá nhân". Chưa có `b2b_home` → mặc định `NEXT_PUBLIC_DEFAULT_WEB_URL` (production `https://weupbook.com`).
-- Vào thẳng `business.weupbook.com` khi chưa có phiên B2B (bookmark, email, link mời): workspace đi qua `handoff/start` như trên; workspace **không có form đăng nhập riêng**. Đăng nhập (kể cả Google) luôn diễn ra ở web cá nhân, nên không cần thêm redirect URI Google cho cổng.
-- auth-service chỉ phát / đổi mã trao phiên cho cặp origin web ↔ cổng trong allowlist của môi trường (đọc từ env). core-service dùng `B2B_PORTAL_URL` để dựng link mời trong email.
-- Đăng xuất B2B chỉ xoá cookie B2B và thu hồi refresh token của phiên B2B; không ảnh hưởng web cá nhân. Thu hồi tức thì khi cần: khoá Redis `blacklist:user:<userId>` sẵn có.
-- `next` chỉ chấp nhận đường dẫn `/b2b-handoff` (allowlist), kiểm lúc lưu và lúc đọc.
+- **Web gốc (`{web}`):**
+  - `from` chỉ nhận origin trong allowlist `NEXT_PUBLIC_WEB_ORIGINS` (production `https://weupbook.com`, `https://weupbook.vn`; staging `https://staging.weupbook.com`), lưu ở cookie host-only `b2b_home`.
+  - Dùng cho bước chuyển sang web khi chưa có phiên và cho nút "Về Cá nhân".
+  - Chưa có `b2b_home` → mặc định `NEXT_PUBLIC_DEFAULT_WEB_URL` (production `https://weupbook.com`).
+  - Sau khi trao phiên, `from` do web trả về cập nhật lại `b2b_home`.
+- **Vào thẳng `business.weupbook.com` khi chưa có phiên B2B** (bookmark, email, link mời), proxy của cổng xử lý:
+  - còn `b2b_refresh_token` → làm mới phiên rồi tải lại trang;
+  - có cookie `b2b_signed_out` (vừa chủ động đăng xuất) → trang `/dang-nhap?ly-do=da-dang-xuat`;
+  - còn lại → `handoff/start` (trao phiên im lặng nếu web còn phiên).
+  - Cổng **không có form đăng nhập riêng**. Đăng nhập (kể cả Google) luôn diễn ra ở web cá nhân, nên không cần thêm redirect URI Google cho cổng.
+- **Trang đăng nhập B2B trên web (`/{locale}/dang-nhap-doanh-nghiep`):**
+  - không có menu bán hàng; dùng lại form đăng nhập / đăng ký / quên mật khẩu sẵn có;
+  - có nút "Quay lại WeUp for Business";
+  - có link "Bạn thường dùng weupbook.vn?" (`NEXT_PUBLIC_B2B_OTHER_WEB_URL`), chuyển sang domain còn lại với cùng `state`.
+  - Sau đăng nhập email, Google hoặc đăng ký, web đọc `post_login_next`, chỉ nhận đúng `/api/b2b/handoff?state=…`.
+- **Đăng xuất B2B:**
+  - chỉ xoá cookie phiên B2B và ghi `b2b_signed_out` (30 ngày); web cá nhân giữ phiên;
+  - trang "Bạn đã đăng xuất khỏi không gian doanh nghiệp" có 2 nút: "Tiếp tục với tài khoản WeUp" (trao phiên lại) và "Dùng tài khoản khác" (`switch=1`: web đăng xuất rồi mở trang đăng nhập B2B);
+  - refresh token là JWT stateless nên không thu hồi được. Cần chặn tức thì thì dùng khoá Redis `blacklist:user:<userId>` sẵn có (kiểm ở `codes`, `exchange` và `refresh`).
+- **Allowlist:**
+  - auth-service không redirect nên không cần allowlist origin;
+  - allowlist nằm ở cổng (`WEB_ORIGINS`) và ở web (chỉ chuyển tới `NEXT_PUBLIC_B2B_URL` cấu hình sẵn).
+- **auth-service:**
+  - body lỗi có thêm `errorCode` khi có (ví dụ `HANDOFF_INVALID`, `TOO_MANY_REQUESTS`); endpoint cũ không đổi;
+  - token B2B cùng claim với token web (`email`, `userId`, `authenticationId`, `permissions`, `roles`). DN không nằm trong token mà do core kiểm qua membership.
+- **core-service:** dùng `B2B_PORTAL_URL` để dựng link mời trong email.
+- **Lối vào từ menu web:** mục "Không gian doanh nghiệp" theo `NEXT_PUBLIC_B2B_ENTRY_ENABLED`:
+  - `0`: ẩn;
+  - `1`: chỉ tài khoản trong danh sách tạm `apps/web/src/shared/constants/b2b-entry-allowlist.ts` (production giới hạn, người dùng 09/12);
+  - `all`: mọi tài khoản đã đăng nhập (staging).
+  - Chỉ ẩn / hiện menu, không chặn trao phiên.
+  - Khi có `/b2b/me/spaces` (S2): menu hiện theo membership thật, bỏ danh sách; trước đó cổng hiện trang tạm sau khi trao phiên.
+- **Domain, biến môi trường, nginx, checklist kiểm tra:** xem [`deploy-b2b.md`](deploy-b2b.md).
 
 ---
 
@@ -450,7 +482,7 @@ Ngưỡng cảnh báo vận hành và mục tiêu phi chức năng ở §13, kh�
 | Method | Path | Ai gọi | Request | Response / lỗi |
 |---|---|---|---|---|
 | POST | `/api/v1/auth/b2b-handoff/codes` | route handler `apps/web` (Bearer của web cá nhân) | `{ state }` | `{ code, expiresIn: 60 }` |
-| POST | `/api/v1/auth/b2b-handoff/exchange` | route handler `apps/workspace` (công khai, rate limit IP) | `{ code, state }` | `{ accessToken, refreshToken }`; sai / hết hạn / dùng lại / state lệch → `HANDOFF_INVALID` |
+| POST | `/api/v1/auth/b2b-handoff/exchange` | route handler `apps/workspace` (công khai, rate limit IP) | `{ code, state }` | `{ accessToken, refreshToken }`; sai / hết hạn / dùng lại / state lệch → `HANDOFF_INVALID`; quá 30 lần / phút / IP (IP thật qua `X-Forwarded-For`) → 429 `TOO_MANY_REQUESTS` |
 
 ### 10.3 core-service — cổng B2B (`/api/v1/coreservice/b2b`)
 
@@ -727,7 +759,7 @@ Không có mốc thời gian trong file này. Thứ tự phụ thuộc:
 | S4 | core `b2b-learning` + `b2b-assessment` | S2 |
 | S5 | core `b2b-reporting` | S4 |
 | S6 | `elearning-fe/packages/player` + adapter B2C (hợp đồng R11) | — |
-| S7 | `apps/web`: popup, `/b2b-handoff` | S2, S3 |
+| S7 | `apps/web`: popup, `/api/b2b/handoff`, trang `dang-nhap-doanh-nghiep` | S2, S3 |
 | S8 | `apps/workspace` | S2, S3, S6 |
 | S9 | CMS B2B (gồm tab Cấu hình theo DN) | S2 |
 
